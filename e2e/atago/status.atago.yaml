@@ -17,7 +17,7 @@ scenarios:
       BLOCK_GITHUB_API_URL: "${env:FAKEGH_URL}/ratelimited"
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: &twotools |
             [tools.foundry]
             version = "1.7"
@@ -74,7 +74,7 @@ scenarios:
     env: *offline
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: *twotools
       - run:
           shell: true
@@ -101,7 +101,7 @@ scenarios:
     env: *offline
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: *twotools
       - run:
           command: block status
@@ -128,7 +128,7 @@ scenarios:
     env: *offline
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: *twotools
       - run:
           shell: true
@@ -139,7 +139,7 @@ scenarios:
       # longer says what block.toml asks for, and one is no longer asked for
       # at all. The installed versions are still reported beside them.
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.foundry]
             version = "1.6"
@@ -169,7 +169,7 @@ scenarios:
     env: *offline
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.hermes]
             version = "1.13"
@@ -213,7 +213,7 @@ scenarios:
     env: *offline
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             platforms = ["${env:BLOCK_OTHER_PLATFORM}"]
             [tools.foundry]
@@ -262,10 +262,10 @@ scenarios:
     env: *offline
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: *twotools
       - fixture:
-          file: block.lock
+          path: block.lock
           content: |
             version = 1
 
@@ -292,7 +292,7 @@ scenarios:
     env: *offline
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: *twotools
       - run:
           command: block status foundry
@@ -305,7 +305,7 @@ scenarios:
     env: *offline
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: *twotools
       - run:
           shell: true

@@ -16,7 +16,7 @@ scenarios:
       BLOCK_GITHUB_API_URL: "${env:FAKEGH_URL}/t1"
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.foundry]
             version = "1.7"
@@ -65,7 +65,7 @@ scenarios:
     env: *t1
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.foundry]
             version = "1.7"
@@ -97,7 +97,7 @@ scenarios:
       - assert:
           file:
             path: out.txt
-            equals: "ready\ngot INT\nbye\n"
+            equals_bytes: "ready\ngot INT\nbye\n"
 
   - name: a child killed by a signal reports 128+signal, not 255
     skip:
@@ -105,7 +105,7 @@ scenarios:
     env: *t1
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.foundry]
             version = "1.7"
@@ -140,7 +140,7 @@ scenarios:
     env: *t1
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.foundry]
             version = "1.7"

@@ -13,7 +13,7 @@ scenarios:
       BLOCK_GITHUB_API_URL: "${env:FAKEGH_URL}/t1"
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.zipper]
             version = "3"
@@ -40,7 +40,7 @@ scenarios:
     env: *t1
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.nested]
             version = "1"
@@ -63,7 +63,7 @@ scenarios:
     env: *t1
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.maconly]
             version = "0.1"
@@ -90,7 +90,7 @@ scenarios:
     env: *t1
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.foo]
             version = "1.2"
@@ -129,7 +129,7 @@ scenarios:
       # Take the unsupported tool out and the very same manifest locks, so
       # the check that runs first refuses nothing it should not.
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.foo]
             version = "1.2"
@@ -151,7 +151,7 @@ scenarios:
     env: *t1
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.foo]
             version = "1.2"
@@ -173,7 +173,7 @@ scenarios:
     env: *t1
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.evil]
             version = "1"
@@ -207,7 +207,7 @@ scenarios:
     env: *t1
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.linky]
             version = "1"
@@ -232,7 +232,7 @@ scenarios:
     env: *t1
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.linked]
             version = "1.0"
@@ -270,7 +270,7 @@ scenarios:
     env: *t1
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.winpath]
             version = "1"
@@ -295,7 +295,7 @@ scenarios:
     env: *t1
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.unc]
             version = "1"
@@ -320,7 +320,7 @@ scenarios:
     env: *t1
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.devnode]
             version = "1"
@@ -348,7 +348,7 @@ scenarios:
     env: *t1
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.twofiles]
             version = "1"
@@ -376,7 +376,7 @@ scenarios:
     env: *t1
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.dupasset]
             version = "1"
@@ -400,7 +400,7 @@ scenarios:
     env: *t1
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.nobin]
             version = "1"
@@ -425,7 +425,7 @@ scenarios:
     env: *t1
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.bundle]
             version = "2"
@@ -476,7 +476,7 @@ scenarios:
     env: *t1
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             platforms = ["linux/amd64", "darwin/arm64"]
 
@@ -517,7 +517,7 @@ scenarios:
       # No platforms list, so the pin is for whichever machine this is — and
       # the target map has to name it.
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.quirky]
             version = "29"
@@ -556,7 +556,7 @@ scenarios:
     env: *t1
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.quirky]
             version = "29"
@@ -586,7 +586,7 @@ scenarios:
     env: *t1
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.huge]
             version = "1"
@@ -612,7 +612,7 @@ scenarios:
     env: *t1
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools]
             cometbft = "1.7"
@@ -649,7 +649,7 @@ scenarios:
     env: *t1
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.crowded]
             version = "1"
@@ -675,7 +675,7 @@ scenarios:
     env: *t1
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.crowdedzip]
             version = "1"
@@ -704,7 +704,7 @@ scenarios:
     env: *t1
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.longlink]
             version = "1"

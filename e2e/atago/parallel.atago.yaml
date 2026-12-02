@@ -28,7 +28,7 @@ scenarios:
       BLOCK_GITHUB_API_URL: "${env:FAKEGH_URL}/t1"
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: &three_tools |
             [tools.foundry]
             version = "1.7"
@@ -133,7 +133,7 @@ scenarios:
     env: *t1
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.foundry]
             version = "1.7"
@@ -258,7 +258,7 @@ scenarios:
     env: *t1
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: *three_tools
       - run:
           command: block lock
@@ -320,7 +320,7 @@ scenarios:
       GITHUB_TOKEN: fakegh-secret-token
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.secret]
             version = "1"
@@ -404,7 +404,7 @@ scenarios:
     env: *t1
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.foundry]
             version = "1.7"
@@ -420,7 +420,7 @@ scenarios:
       - assert:
           exit_code: 0
       - fixture:
-          file: block.toml
+          path: block.toml
           content: *three_tools
       - run:
           command: block lock

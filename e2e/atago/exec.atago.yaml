@@ -13,7 +13,7 @@ scenarios:
       BLOCK_GITHUB_API_URL: "${env:FAKEGH_URL}/t1"
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.foundry]
             version = "1.7"
@@ -45,7 +45,7 @@ scenarios:
     env: *t1
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.foundry]
             version = "1.7"
@@ -96,7 +96,7 @@ scenarios:
     env: *t1
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.foundry]
             version = "1.7"
@@ -120,7 +120,7 @@ scenarios:
     env: *t1
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.foundry]
             version = "1.7"
@@ -144,7 +144,7 @@ scenarios:
     env: *t1
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.foundry]
             version = "1.7"
@@ -173,7 +173,7 @@ scenarios:
             amd64 = "x86_64"
             arm64 = "aarch64"
       - fixture:
-          file: scripts/integration-test.sh
+          path: scripts/integration-test.sh
           content: |
             #!/bin/sh
             set -e
@@ -205,7 +205,7 @@ scenarios:
     env: *t1
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.foundry]
             version = "1.7"
@@ -234,7 +234,7 @@ scenarios:
             amd64 = "x86_64"
             arm64 = "aarch64"
       - fixture:
-          file: scripts/integration-test.sh
+          path: scripts/integration-test.sh
           content: |
             #!/bin/sh
             set -e
@@ -255,7 +255,7 @@ scenarios:
     env: *t1
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.foundry]
             version = "1.7"
@@ -266,7 +266,7 @@ scenarios:
             asset = "foundry_v{version}_{os}_{arch}.tar.gz"
             bin = ["forge", "cast", "anvil", "chisel"]
       - fixture:
-          file: contracts/.keep
+          path: contracts/.keep
           content: ""
       - run:
           shell: true
@@ -283,7 +283,7 @@ scenarios:
     env: *t1
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.foundry]
             version = "1.7"
@@ -322,7 +322,7 @@ scenarios:
     env: *t1
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.foundry]
             version = "1.7"
@@ -348,7 +348,7 @@ scenarios:
     env: *t1
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.foundry]
             version = "1.7"
@@ -368,7 +368,7 @@ scenarios:
       # A tool is added to block.toml but nobody locked: the old toolchain
       # must not keep running as if it were the current one.
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.foundry]
             version = "1.7"
@@ -412,7 +412,7 @@ scenarios:
             deleted: []
       # A changed constraint is just as stale.
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.foundry]
             version = "1.6"
@@ -433,7 +433,7 @@ scenarios:
     env: *t1
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.foundry]
             version = "1.7"
@@ -474,7 +474,7 @@ scenarios:
     env: *t1
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.foundry]
             version = "1.7"

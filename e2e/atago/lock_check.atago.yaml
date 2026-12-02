@@ -12,7 +12,7 @@ scenarios:
       BLOCK_HOME: "${workdir}/home"
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.foundry]
             version = "1.7"
@@ -76,7 +76,7 @@ scenarios:
       BLOCK_GITHUB_API_URL: "${env:FAKEGH_URL}/t1"
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.foundry]
             version = "1.7"
@@ -102,7 +102,7 @@ scenarios:
     env: *t1
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.foundry]
             version = "1.7"
@@ -125,7 +125,7 @@ scenarios:
     env: *t1
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.foundry]
             version = "1.7"
@@ -156,7 +156,7 @@ scenarios:
       - run:
           command: block lock
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             platforms = ["${env:BLOCK_PLATFORM}", "${env:BLOCK_OTHER_PLATFORM}"]
             [tools.foundry]
@@ -182,7 +182,7 @@ scenarios:
     env: *t1
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.foundry]
             version = "1.7"
@@ -197,7 +197,7 @@ scenarios:
       # The resolved version does not move, but block.lock would still be
       # rewritten: a version comparison alone would call this up to date.
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.foundry]
             version = "1.7.4"
@@ -238,7 +238,7 @@ scenarios:
     env: *t1
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.foo]
             version = "1.2"
@@ -250,7 +250,7 @@ scenarios:
       - run:
           command: block lock
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.foo]
             version = "1.2"
@@ -268,7 +268,7 @@ scenarios:
           stderr:
             contains: 'tool "foo": bin "foo" is listed twice'
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.foo]
             version = "1.2"
@@ -292,7 +292,7 @@ scenarios:
       BLOCK_GITHUB_API_URL: "${env:FAKEGH_URL}/ratelimited"
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.foundry]
             version = "1.7"

@@ -14,7 +14,7 @@ scenarios:
       BLOCK_GITHUB_API_URL: "${env:FAKEGH_URL}/t1"
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: &foundry |
             [tools.foundry]
             version = "1.7"
@@ -74,7 +74,7 @@ scenarios:
     env: *t1
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: *foundry
       - run:
           shell: true
@@ -91,10 +91,10 @@ scenarios:
     env: *t1
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: *foundry
       - fixture:
-          file: contracts/src/.keep
+          path: contracts/src/.keep
           content: ""
       - run:
           shell: true
@@ -120,10 +120,10 @@ scenarios:
     env: *t1
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: *foundry
       - fixture:
-          file: elsewhere/forge
+          path: elsewhere/forge
           mode: "0755"
           content: |
             #!/bin/sh
@@ -149,7 +149,7 @@ scenarios:
     env: *t1
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: *foundry
       - run:
           shell: true
@@ -188,7 +188,7 @@ scenarios:
     env: *t1
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: *foundry
       - run:
           command: block lock
@@ -218,7 +218,7 @@ scenarios:
     env: *t1
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: *foundry
       - run:
           command: block which forge
@@ -258,7 +258,7 @@ scenarios:
     env: *t1
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: *foundry
       - run:
           shell: true
@@ -266,7 +266,7 @@ scenarios:
       - assert:
           exit_code: 0
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.foundry]
             version = "1.6"

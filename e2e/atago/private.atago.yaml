@@ -18,7 +18,7 @@ scenarios:
       GITHUB_TOKEN: fakegh-secret-token
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: &secret_manifest |
             [tools.secret]
             version = "1"
@@ -71,7 +71,7 @@ scenarios:
       BLOCK_GITHUB_API_URL: "${env:FAKEGH_URL}/t1"
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: *secret_manifest
       - run:
           command: block lock
@@ -91,7 +91,7 @@ scenarios:
       BLOCK_GITHUB_API_URL: "${env:FAKEGH_URL}/t1"
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: *secret_manifest
       - run:
           command: block lock
@@ -118,7 +118,7 @@ scenarios:
     env: *secret
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: *secret_manifest
       - run:
           command: block lock
@@ -153,7 +153,7 @@ scenarios:
       GITHUB_TOKEN: fakegh-secret-token
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.foo]
             version = "1.2"

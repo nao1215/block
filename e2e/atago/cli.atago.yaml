@@ -286,7 +286,7 @@ scenarios:
     env: *offline
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.foo]
             version = "1.2"
@@ -367,7 +367,7 @@ scenarios:
       BLOCK_HOME: "${workdir}/home"
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools]
             foundry = "1.7"
@@ -399,7 +399,7 @@ scenarios:
       BLOCK_HOME: "${workdir}/home"
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools]
             foundry = "1.7"

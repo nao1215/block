@@ -18,7 +18,7 @@ scenarios:
       BLOCK_HOME: "${workdir}/home"
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.foundry]
             version = "1.7"
@@ -139,7 +139,7 @@ scenarios:
       BLOCK_HOME: "${workdir}/home"
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.foundry]
             version = "1.7"
@@ -205,7 +205,7 @@ scenarios:
       # Two projects, two stores, and the tools written in the opposite order:
       # nothing about the lockfile may depend on any of that.
       - fixture:
-          file: a/block.toml
+          path: a/block.toml
           content: |
             [tools.foundry]
             version = "1.7"
@@ -225,7 +225,7 @@ scenarios:
             asset = "foo_{version}_{os}_{arch}.tar.gz"
             bin = ["foo"]
       - fixture:
-          file: b/block.toml
+          path: b/block.toml
           content: |
             [tools.foo]
             version = "1.2"
