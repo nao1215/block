@@ -30,7 +30,7 @@ jobs:
       # what a release publishes and what block.lock calls it. Without a
       # locale, misspell reports typos and leaves the dialect alone.
       - name: misspell
-        uses: reviewdog/action-misspell@f424fed50ff8c448c1100c2d35d5d72a8ad08e49 # v1.30.5
+        uses: reviewdog/action-misspell@ebdfc4655a67997a255a63b9e4b71abf32c98e6b # v1.31.1
         with:
           reporter: github-pr-review
           level: warning
@@ -45,7 +45,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: reviewdog/action-actionlint@7abf25e1607ec65838b73d0484ff31f8e9499d80 # v1.81.2
+      - uses: reviewdog/action-actionlint@ae857e78c1b42b3d0a49637181b09d3d56d402b4 # v1.84.1
         with:
           reporter: github-pr-review
           level: warning
@@ -63,7 +63,7 @@ jobs:
       # The shell scripts are the e2e bootstrap and the release/registry
       # helpers: errors there hide behind "the suite passed" or "the sync
       # ran", so they get the same review the Go does.
-      - uses: reviewdog/action-shellcheck@d0b8d5fd7fad6afdb6e1b6ce1778892be4d1f427 # v1.34.1
+      - uses: reviewdog/action-shellcheck@950c9d71535c8c49e5c029c33a438ade63b9009c # v1.35.1
         with:
           reporter: github-pr-review
           level: error
