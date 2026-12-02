@@ -13,7 +13,7 @@ scenarios:
       BLOCK_GITHUB_API_URL: "${env:FAKEGH_URL}/t1"
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.foundry]
             version = "1.7"
@@ -74,7 +74,7 @@ scenarios:
     env: *t1
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.foundry]
             version = "1.7"
@@ -105,7 +105,7 @@ scenarios:
     env: *t1
     steps:
       - fixture:
-          file: a/block.toml
+          path: a/block.toml
           content: |
             [tools.foundry]
             version = "1.7"
@@ -116,7 +116,7 @@ scenarios:
             asset = "foundry_v{version}_{os}_{arch}.tar.gz"
             bin = ["forge", "cast", "anvil", "chisel"]
       - fixture:
-          file: b/block.toml
+          path: b/block.toml
           content: |
             [tools.foundry]
             version = "1.7"
@@ -150,7 +150,7 @@ scenarios:
     env: *t1
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.foundry]
             version = "1.7"
@@ -183,7 +183,7 @@ scenarios:
     env: *t1
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.foundry]
             version = "1.7"
@@ -208,7 +208,7 @@ scenarios:
     env: *t1
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.foundry]
             version = "1.7"
@@ -221,7 +221,7 @@ scenarios:
       - run:
           command: block lock
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.foundry]
             version = "1.6"
@@ -270,7 +270,7 @@ scenarios:
     env: *t1
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.foundry]
             version = "1.7"
@@ -301,7 +301,7 @@ scenarios:
       - run:
           command: block lock
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.foundry]
             version = "1.7"
@@ -322,7 +322,7 @@ scenarios:
     env: *t1
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.foo]
             version = "1.2"
@@ -334,7 +334,7 @@ scenarios:
       - run:
           command: block lock
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.foo]
             version = "1.2"
@@ -363,7 +363,7 @@ scenarios:
     env: *t1
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.cometbft]
             version = "1.7"
@@ -381,7 +381,7 @@ scenarios:
       # The same tool, the same constraint, the same upstream — from the
       # registry now rather than from block.toml.
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools]
             cometbft = "1.7"
@@ -404,7 +404,7 @@ scenarios:
     env: *t1
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             platforms = ["${env:BLOCK_OTHER_PLATFORM}"]
             [tools.foundry]
@@ -446,12 +446,12 @@ scenarios:
       # A registry tool, so the lockfile carries no source fingerprint and the
       # only disagreement is the platform.
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools]
             foundry = "1.7"
       - fixture:
-          file: block.lock
+          path: block.lock
           content: |
             version = 1
 
@@ -478,7 +478,7 @@ scenarios:
     env: *t1
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.foundry]
             version = "1.7"
@@ -515,7 +515,7 @@ scenarios:
     env: *t1
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.foundry]
             version = "1.7"
@@ -575,7 +575,7 @@ scenarios:
     env: *t1
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.foundry]
             version = "1.7"
@@ -615,7 +615,7 @@ scenarios:
     env: *t1
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.foundry]
             version = "1.7"
@@ -650,7 +650,7 @@ scenarios:
     env: *t1
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.foundry]
             version = "1.7"
@@ -676,7 +676,7 @@ scenarios:
     env: *t1
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.foundry]
             version = "1.7"
@@ -706,7 +706,7 @@ scenarios:
       BLOCK_GITHUB_API_URL: "${env:FAKEGH_URL}/ratelimited"
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.foundry]
             version = "1.7"
@@ -717,7 +717,7 @@ scenarios:
             asset = "foundry_v{version}_{os}_{arch}.tar.gz"
             bin = ["forge", "cast", "anvil", "chisel"]
       - fixture:
-          file: block.lock
+          path: block.lock
           content: |
             version = 1
 
@@ -745,7 +745,7 @@ scenarios:
     env: *t1
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.foundry]
             version = "1.7"
@@ -756,7 +756,7 @@ scenarios:
             asset = "foundry_v{version}_{os}_{arch}.tar.gz"
             bin = ["forge", "cast", "anvil", "chisel"]
       - fixture:
-          file: block.lock
+          path: block.lock
           content: |
             version = 2
       - run:
@@ -775,7 +775,7 @@ scenarios:
     env: *t1
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.foundry]
             version = "1.7"
@@ -786,10 +786,10 @@ scenarios:
             asset = "foundry_v{version}_{os}_{arch}.tar.gz"
             bin = ["forge", "cast", "anvil", "chisel"]
       - fixture:
-          file: outside/keep-me
+          path: outside/keep-me
           content: "untouched\n"
       - fixture:
-          file: block.lock
+          path: block.lock
           content: |
             version = 1
 
@@ -817,7 +817,7 @@ scenarios:
       - assert:
           file:
             path: outside/keep-me
-            equals: "untouched\n"
+            equals_bytes: "untouched\n"
       - assert:
           dir:
             path: home
@@ -832,7 +832,7 @@ scenarios:
     env: *t1
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.foundry]
             version = "1.7"
@@ -843,7 +843,7 @@ scenarios:
             asset = "foundry_v{version}_{os}_{arch}.tar.gz"
             bin = ["forge", "cast", "anvil", "chisel"]
       - fixture:
-          file: block.lock
+          path: block.lock
           content: |
             version = 1
 
@@ -882,7 +882,7 @@ scenarios:
     env: *t1
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.foundry]
             version = "1.7"
@@ -893,7 +893,7 @@ scenarios:
             asset = "foundry_v{version}_{os}_{arch}.tar.gz"
             bin = ["forge", "cast", "anvil", "chisel"]
       - fixture:
-          file: block.lock
+          path: block.lock
           content: |
             version = 1
 
@@ -939,7 +939,7 @@ scenarios:
     env: *t1
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.foundry]
             version = "1.7"
@@ -963,7 +963,7 @@ scenarios:
             glob: "forge${env:BLOCK_EXE}"
       # Now a lockfile whose tool name is a path.
       - fixture:
-          file: block.lock
+          path: block.lock
           content: |
             version = 1
 
@@ -998,7 +998,7 @@ scenarios:
     env: *t1
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.foundry]
             version = "1.7"
@@ -1009,7 +1009,7 @@ scenarios:
             asset = "foundry_v{version}_{os}_{arch}.tar.gz"
             bin = ["forge", "cast", "anvil", "chisel"]
       - fixture:
-          file: block.lock
+          path: block.lock
           content: |
             version = 1
 
@@ -1030,7 +1030,7 @@ scenarios:
           stderr:
             contains: 'block: BLK1004: block.lock: tool "foundry": invalid bin entry "/bin/sh"'
       - fixture:
-          file: block.lock
+          path: block.lock
           content: |
             version = 1
 
@@ -1061,7 +1061,7 @@ scenarios:
     env: *t1
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.foundry]
             version = "1.7"
@@ -1072,10 +1072,10 @@ scenarios:
             asset = "foundry_v{version}_{os}_{arch}.tar.gz"
             bin = ["forge", "cast", "anvil", "chisel"]
       - fixture:
-          file: outside/keep-me
+          path: outside/keep-me
           content: "untouched\n"
       - fixture:
-          file: block.lock
+          path: block.lock
           content: |
             version = 1
 
@@ -1102,7 +1102,7 @@ scenarios:
       - assert:
           file:
             path: outside/keep-me
-            equals: "untouched\n"
+            equals_bytes: "untouched\n"
       - assert:
           dir:
             path: home
@@ -1115,7 +1115,7 @@ scenarios:
     env: *t1
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.foundry]
             version = "1.7"
@@ -1126,7 +1126,7 @@ scenarios:
             asset = "foundry_v{version}_{os}_{arch}.tar.gz"
             bin = ["forge", "cast", "anvil", "chisel"]
       - fixture:
-          file: block.lock
+          path: block.lock
           content: |
             version = 1
 
@@ -1161,7 +1161,7 @@ scenarios:
     env: *t1
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.foundry]
             version = "1.7"
@@ -1223,7 +1223,7 @@ scenarios:
     env: *t1
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.foundry]
             version = "1.7"

@@ -15,7 +15,7 @@ scenarios:
       BLOCK_GITHUB_API_URL: "${env:FAKEGH_URL}/t1"
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: &nightly |
             [tools.foundry]
             version = "nightly"
@@ -54,7 +54,7 @@ scenarios:
     env: *t1
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: *nightly
       - run:
           shell: true
@@ -91,7 +91,7 @@ scenarios:
     env: *t1
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: *nightly
       - run:
           shell: true
@@ -112,7 +112,7 @@ scenarios:
     env: *t1
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: *nightly
       - run:
           command: block lock
@@ -152,7 +152,7 @@ scenarios:
     env: *t1
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: *nightly
       - run:
           command: block lock
@@ -184,7 +184,7 @@ scenarios:
     env: *t1
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: *nightly
       # Learn a tag the upstream really publishes, the way a person reads one
       # off the releases page.
@@ -255,7 +255,7 @@ scenarios:
     env: *t1
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.foundry]
             version = "nightly-0000000000000000000000000000000000000000"
@@ -283,7 +283,7 @@ scenarios:
     env: *t1
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.foundry]
             version = "canary-0000000000000000000000000000000000000000"
@@ -312,7 +312,7 @@ scenarios:
       BLOCK_GITHUB_API_URL: "http://127.0.0.1:1"
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.foundry]
             version = "nightly-zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz"
@@ -339,7 +339,7 @@ scenarios:
     env: *t1
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.foundry]
             version = "canary"
@@ -367,7 +367,7 @@ scenarios:
     env: *t1
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.hermes]
             version = "nightly"
@@ -400,7 +400,7 @@ scenarios:
     env: *t1
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.drifter]
             version = "nightly"
@@ -430,10 +430,10 @@ scenarios:
     env: *t1
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: *nightly
       - fixture:
-          file: block.lock
+          path: block.lock
           content: |
             version = 1
 
@@ -460,7 +460,7 @@ scenarios:
     env: *t1
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.foundry]
             version = "nightly"
@@ -523,7 +523,7 @@ scenarios:
     env: *t1
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.stamped]
             version = "pre-release"
@@ -570,7 +570,7 @@ scenarios:
           stdout:
             equals: "1\n"
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             platforms = ["${env:BLOCK_PLATFORM}", "${env:BLOCK_OTHER_PLATFORM}"]
 

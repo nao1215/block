@@ -40,7 +40,7 @@ scenarios:
       BLOCK_GITHUB_API_URL: "${env:FAKEGH_URL}/t1"
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.zipper]
             version = "3"
@@ -94,7 +94,7 @@ scenarios:
     env: *t1
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.zipper]
             version = "3"
@@ -135,7 +135,7 @@ scenarios:
     env: *t1
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.foundry]
             version = "nightly"
@@ -188,7 +188,7 @@ scenarios:
     env: *t1
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.zipper]
             version = "3"
@@ -220,7 +220,7 @@ scenarios:
     env: *t1
     steps:
       - fixture:
-          file: proj/block.toml
+          path: proj/block.toml
           content: |
             [tools.zipper]
             version = "3"
@@ -240,7 +240,7 @@ scenarios:
       # Windows decides what is executable by extension, so a .cmd has to be
       # found as readily as an .exe.
       - fixture:
-          file: other/zipper.cmd
+          path: other/zipper.cmd
           content: |
             @echo off
             echo zipper from PATH
@@ -261,7 +261,7 @@ scenarios:
     env: *t1
     steps:
       - fixture:
-          file: proj/block.toml
+          path: proj/block.toml
           content: |
             [tools.zipper]
             version = "3"
@@ -289,7 +289,7 @@ scenarios:
     env: *t1
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.zipper]
             version = "3"

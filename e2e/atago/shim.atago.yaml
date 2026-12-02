@@ -19,7 +19,7 @@ scenarios:
       PATH: "${workdir}/home/shims${env:BLOCK_PATH_SEP}${env:PATH}"
     steps:
       - fixture:
-          file: project-a/block.toml
+          path: project-a/block.toml
           content: |
             [tools.foundry]
             version = "1.7"
@@ -30,7 +30,7 @@ scenarios:
             asset = "foundry_v{version}_{os}_{arch}.tar.gz"
             bin = ["forge", "cast", "anvil", "chisel"]
       - fixture:
-          file: project-b/block.toml
+          path: project-b/block.toml
           content: |
             [tools.foundry]
             version = "1.6"
@@ -101,7 +101,7 @@ scenarios:
     env: *shimmed
     steps:
       - fixture:
-          file: project-a/block.toml
+          path: project-a/block.toml
           content: |
             [tools.foundry]
             version = "1.7"
@@ -112,7 +112,7 @@ scenarios:
             asset = "foundry_v{version}_{os}_{arch}.tar.gz"
             bin = ["forge", "cast", "anvil", "chisel"]
       - fixture:
-          file: project-b/block.toml
+          path: project-b/block.toml
           content: |
             [tools.hermes]
             version = "1.13"
@@ -170,7 +170,7 @@ scenarios:
     env: *shimmed
     steps:
       - fixture:
-          file: repo/block.toml
+          path: repo/block.toml
           content: |
             [tools.foundry]
             version = "1.7"
@@ -181,7 +181,7 @@ scenarios:
             asset = "foundry_v{version}_{os}_{arch}.tar.gz"
             bin = ["forge", "cast", "anvil", "chisel"]
       - fixture:
-          file: repo/contracts/test/.keep
+          path: repo/contracts/test/.keep
           content: ""
       - run:
           shell: true
@@ -200,7 +200,7 @@ scenarios:
     env: *shimmed
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.foundry]
             version = "1.7"
@@ -225,7 +225,7 @@ scenarios:
     env: *shimmed
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.foundry]
             version = "1.7"
@@ -241,7 +241,7 @@ scenarios:
           shell: true
           command: block lock && block sync
       - fixture:
-          file: fresh/block.toml
+          path: fresh/block.toml
           content: |
             [tools.foundry]
             version = "1.7"
@@ -275,7 +275,7 @@ scenarios:
             exists: false
       # A manifest that moved on is reported, not resolved.
       - fixture:
-          file: fresh/block.toml
+          path: fresh/block.toml
           content: |
             [tools.foundry]
             version = "1.6"
@@ -305,7 +305,7 @@ scenarios:
       # The project is a subdirectory, so "elsewhere" is genuinely outside
       # one: a directory under a project belongs to it, however deep.
       - fixture:
-          file: proj/block.toml
+          path: proj/block.toml
           content: |
             [tools.foundry]
             version = "1.7"
@@ -329,7 +329,7 @@ scenarios:
       # A forge installed some other way keeps working: putting the shim
       # directory on PATH does not take the command away from the system.
       - fixture:
-          file: sysbin/forge
+          path: sysbin/forge
           content: |
             #!/bin/sh
             echo "system forge"
@@ -347,7 +347,7 @@ scenarios:
             contains: "system forge"
       # Same inside a project that does not lock that command.
       - fixture:
-          file: hermes-only/block.toml
+          path: hermes-only/block.toml
           content: |
             [tools.hermes]
             version = "1.13"
@@ -389,7 +389,7 @@ scenarios:
     env: *shimmed
     steps:
       - fixture:
-          file: proj/block.toml
+          path: proj/block.toml
           content: |
             [tools.hermes]
             version = "1.13"
@@ -433,7 +433,7 @@ scenarios:
     env: *shimmed
     steps:
       - fixture:
-          file: proj/block.toml
+          path: proj/block.toml
           content: |
             [tools.hermes]
             version = "1.13"
@@ -456,7 +456,7 @@ scenarios:
           shell: true
           command: cd proj && block lock && block sync
       - fixture:
-          file: sysbin/hermes
+          path: sysbin/hermes
           content: |
             #!/bin/sh
             echo "wrapper depth=$BLOCK_SHIM_DEPTH"
@@ -485,7 +485,7 @@ scenarios:
     env: *shimmed
     steps:
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.foundry]
             version = "1.7"
@@ -518,7 +518,7 @@ scenarios:
           exit_code: 42
       # The same refusal when the lockfile no longer matches the manifest.
       - fixture:
-          file: block.toml
+          path: block.toml
           content: |
             [tools.foundry]
             version = "1.6"
@@ -589,7 +589,7 @@ scenarios:
     env: *shimmed
     steps:
       - fixture:
-          file: project-a/block.toml
+          path: project-a/block.toml
           content: |
             [tools.hermes]
             version = "1.13"
@@ -618,7 +618,7 @@ scenarios:
             asset = "cometbft_{version}_{os}_{arch}.tar.gz"
             bin = ["cometbft"]
       - fixture:
-          file: project-b/block.toml
+          path: project-b/block.toml
           content: |
             [tools.foundry]
             version = "1.7"
