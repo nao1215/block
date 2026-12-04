@@ -85,6 +85,14 @@ go install github.com/nao1215/block@latest
 brew install --cask nao1215/tap/block        # macOS, Linux
 ```
 
+```shell
+scoop bucket add nao1215 https://github.com/nao1215/scoop-bucket   # Windows
+```
+
+```shell
+scoop install block
+```
+
 The [releases page](https://github.com/nao1215/block/releases) also has `.deb`,
 `.rpm`, `.apk` and archives. In GitHub Actions:
 
