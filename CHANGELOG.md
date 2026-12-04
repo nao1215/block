@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- The README and the install page show how to install block on Windows with Scoop, from the bucket at https://github.com/nao1215/scoop-bucket.
+
 ### Changed
 
 - The E2E suite runs with atago v0.31.0. The specs name fixture files with `path:` instead of the deprecated `file:`, and compare files byte for byte with `equals_bytes:` instead of `equals:`.
