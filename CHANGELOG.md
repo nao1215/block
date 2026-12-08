@@ -13,7 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- The E2E suite runs with atago v0.31.0. The specs name fixture files with `path:` instead of the deprecated `file:`, and compare files byte for byte with `equals_bytes:` instead of `equals:`.
+- CI installs the latest atago release instead of a pinned version; the suite passes on atago v0.33.0. The specs name fixture files with `path:` instead of the deprecated `file:`, and compare files byte for byte with `equals_bytes:` instead of `equals:`.
 
 ## [0.8.0] - 2026-11-19
 

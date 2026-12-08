@@ -310,5 +310,6 @@ scenarios:
           timeout: 5s
           command: block exec zipper --hang
       - assert:
+          timed_out: true
           exit_code:
             not: 0
