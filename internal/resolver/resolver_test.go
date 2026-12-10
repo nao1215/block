@@ -149,6 +149,37 @@ func TestArtifactForUsesGitHubDigest(t *testing.T) {
 	}
 }
 
+// TestResolveSkipsAReleaseThatPublishesNoAssets: an upstream can publish a
+// release before its build attaches any file (agave v4.5.0 was Latest for
+// days with none). Nothing can be installed from it, so Resolve passes over it
+// like a draft and picks the newest release that carries assets; once the
+// files appear, the same constraint resolves to the new release.
+func TestResolveSkipsAReleaseThatPublishesNoAssets(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	f := &fake{
+		tags: []string{"v4.4.2", "v4.5.0"},
+		releases: map[string]*github.Release{
+			"v4.4.2": rel("v4.4.2", false, "t_4.4.2_linux_amd64.tar.gz"),
+			"v4.5.0": rel("v4.5.0", false),
+		},
+	}
+	res, err := Resolve(ctx, f, src(), version.MustParseConstraint("4"))
+	if err != nil || res.Version.String() != "4.4.2" {
+		t.Errorf("Resolve() = %s, %v, want 4.4.2", res.Version, err)
+	}
+	f.releases["v4.5.0"] = rel("v4.5.0", false, "t_4.5.0_linux_amd64.tar.gz")
+	res, err = Resolve(ctx, f, src(), version.MustParseConstraint("4"))
+	if err != nil || res.Version.String() != "4.5.0" {
+		t.Errorf("Resolve() after the assets appeared = %s, %v, want 4.5.0", res.Version, err)
+	}
+	// When no release carries assets, the refusal says so.
+	_, err = Resolve(ctx, &fake{tags: []string{"v4.5.0"}, releases: map[string]*github.Release{"v4.5.0": rel("v4.5.0", false)}}, src(), version.MustParseConstraint("4"))
+	if diag.Of(err) != diag.NoPublishedRelease || err.Error() != `no published release of o/r matches "4" (checked the newest 1 matching tag: 1 publishes no assets)` {
+		t.Errorf("error = %v", err)
+	}
+}
+
 func TestResolveHTTP(t *testing.T) {
 	t.Parallel()
 	http := recipe.Source{Type: recipe.TypeHTTP, Repo: "ethereum/go-ethereum", URL: "https://dl.example/geth-{os}-{arch}-{version}-{commit}.tar.gz", StripComponents: 1, Bin: []string{"geth"}}

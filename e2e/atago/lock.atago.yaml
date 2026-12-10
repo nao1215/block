@@ -852,9 +852,11 @@ scenarios:
     env: *t1
     steps:
       # example/noassets tags releases without attaching binaries, as a
-      # project built from source does. That is BLK2004 like any missing
-      # asset, but the message must not read as if the recipe merely named
-      # the file wrong.
+      # project built from source does, or as an upstream does between
+      # publishing a release and its build uploading the files. lock passes
+      # such a release over like a draft (it falls back to an older release
+      # that has files), and when none has any, the refusal says why
+      # rather than reading as if the recipe named the file wrong.
       - fixture:
           path: block.toml
           content: |
@@ -872,7 +874,7 @@ scenarios:
           exit_code: 1
           stderr:
             contains:
-              - 'block: BLK2004: noassets: release v1.0.0 of example/noassets publishes no assets at all, so there is no "noassets_1.0.0_'
+              - 'block: BLK2002: noassets: no published release of example/noassets matches "1" (checked the newest 1 matching tag: 1 publishes no assets)'
           changes:
             created: []
 
