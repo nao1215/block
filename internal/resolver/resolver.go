@@ -101,7 +101,9 @@ func Versions(ctx context.Context, rel Releases, src recipe.Source, c version.Co
 	return vs, nil
 }
 
-// Resolve picks the newest version satisfying c that the source can deliver.
+// Resolve picks the newest version satisfying c that the source can deliver:
+// for a GitHub release source, the newest published release that is not a
+// draft or a pre-release and carries at least one asset.
 func Resolve(ctx context.Context, rel Releases, src recipe.Source, c version.Constraint) (Resolution, error) {
 	vs, err := Versions(ctx, rel, src, c)
 	if err != nil {
@@ -133,6 +135,14 @@ func Resolve(ctx context.Context, rel Releases, src recipe.Source, c version.Con
 			skipped.prereleases++
 			continue
 		}
+		// A release published before its build attached any file has
+		// nothing to install yet, so it is passed over like a draft. A
+		// release that carries files but not the one a platform needs is
+		// still chosen, and ArtifactFor names what is missing.
+		if len(r.Assets) == 0 {
+			skipped.noAssets++
+			continue
+		}
 		res := Resolution{Version: vs[i], Tag: src.Tag(vs[i]), Release: r}
 		if err := resolveCommit(ctx, rel, src, &res); err != nil {
 			return Resolution{}, err
@@ -144,15 +154,16 @@ func Resolve(ctx context.Context, rel Releases, src recipe.Source, c version.Con
 }
 
 // skippedTags counts why each tag [Resolve] looked at was passed over, so the
-// refusal can say which of the three it was: a tag pushed with no release
-// behind it, a draft, or a pre-release. They call for different fixes, and
-// "no published release" alone does not tell them apart.
+// refusal can say which of the four it was: a tag pushed with no release
+// behind it, a draft, a pre-release, or a release that publishes no assets.
+// They call for different fixes, and "no published release" alone does not
+// tell them apart.
 type skippedTags struct {
-	noRelease, drafts, prereleases int
+	noRelease, drafts, prereleases, noAssets int
 }
 
-// String reads "2 have no release, 1 is a draft, 3 are pre-releases", naming
-// only the reasons that occurred.
+// String reads "2 have no release, 1 is a draft, 3 are pre-releases, 1
+// publishes no assets", naming only the reasons that occurred.
 func (s skippedTags) String() string {
 	var parts []string
 	if s.noRelease > 0 {
@@ -163,6 +174,9 @@ func (s skippedTags) String() string {
 	}
 	if s.prereleases > 0 {
 		parts = append(parts, plural(s.prereleases, "is a pre-release", "are pre-releases"))
+	}
+	if s.noAssets > 0 {
+		parts = append(parts, plural(s.noAssets, "publishes no assets", "publish no assets"))
 	}
 	return strings.Join(parts, ", ")
 }

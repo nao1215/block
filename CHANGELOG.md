@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- When block resolves a version constraint, a release that publishes no assets is passed over like a draft, and the newest older release that carries files is chosen instead. An upstream can publish a release before its build uploads anything (agave v4.5.0 was the latest release for days with no files), and block used to pick it and fail with BLK2004 for every platform. When no matching release has files, the refusal is BLK2002 and counts the releases that publish no assets. A version already pinned in the lockfile is not changed.
 - CI installs the latest atago release instead of a pinned version; the suite passes on atago v0.33.0. The specs name fixture files with `path:` instead of the deprecated `file:`, and compare files byte for byte with `equals_bytes:` instead of `equals:`.
 
 ## [0.8.0] - 2026-11-19
