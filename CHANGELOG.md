@@ -11,6 +11,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The README and the install page show how to install block on Windows with Scoop, from the bucket at https://github.com/nao1215/scoop-bucket.
 
+### Fixed
+
+- `block lock` no longer fails on an `http` source whose newest tag has no files on the download server yet. It takes the newest of the last three tags that has files, so `bitcoin-core = "32"` locks 32.1 while 32.2 is tagged but not uploaded. A version written in full is still tried as written.
+- `agave` no longer claims macOS x86-64. Anza stopped publishing that prebuilt from v4.5.0, so on an Intel Mac block pointed at an archive that does not exist.
+
 ### Changed
 
 - When block resolves a version constraint, a release that publishes no assets is passed over like a draft, and the newest older release that carries files is chosen instead. An upstream can publish a release before its build uploads anything (agave v4.5.0 was the latest release for days with no files), and block used to pick it and fail with BLK2004 for every platform. When no matching release has files, the refusal is BLK2002 and counts the releases that publish no assets. A version already pinned in the lockfile is not changed.

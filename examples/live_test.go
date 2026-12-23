@@ -21,6 +21,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nao1215/block/internal/fetch"
 	"github.com/nao1215/block/internal/github"
 	"github.com/nao1215/block/internal/manifest"
 	"github.com/nao1215/block/internal/resolver"
@@ -38,6 +39,8 @@ func TestLiveExamples(t *testing.T) {
 	if gh.Token == "" {
 		t.Log("GITHUB_TOKEN is unset: the GitHub API rate limit may end this run early")
 	}
+
+	dl := fetch.New(t.TempDir(), "block/live-test")
 
 	for _, path := range examples(t) {
 		t.Run(filepath.Base(path), func(t *testing.T) {
@@ -62,7 +65,7 @@ func TestLiveExamples(t *testing.T) {
 					continue
 				}
 				src := rec.Source
-				res, err := resolver.Resolve(ctx, gh, src, tool.Constraint)
+				res, err := resolver.Resolve(ctx, gh, dl, src, tool.Constraint)
 				if err != nil {
 					t.Errorf("%s = %q no longer resolves: %v", tool.Name, tool.Constraint, err)
 					continue

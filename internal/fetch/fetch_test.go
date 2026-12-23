@@ -525,3 +525,48 @@ func TestCheckSize(t *testing.T) {
 		t.Errorf("CheckSize(past the limit) = %v (%v)", err, diag.Of(err))
 	}
 }
+
+// TestMissing: only a server saying "there is no such file" counts as missing.
+// Every other failure reports false, so the download that follows is what
+// names the problem.
+func TestMissing(t *testing.T) {
+	t.Parallel()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet || r.Header.Get("Range") != "bytes=0-0" || r.Header.Get("User-Agent") != "block/test" || r.Header.Get("Authorization") != "" {
+			t.Errorf("request = %s %v", r.Method, r.Header)
+		}
+		switch r.URL.Path {
+		case "/partial":
+			w.WriteHeader(http.StatusPartialContent)
+		case "/whole":
+			_, _ = w.Write([]byte("the server ignores Range"))
+		case "/gone":
+			w.WriteHeader(http.StatusGone)
+		case "/forbidden":
+			w.WriteHeader(http.StatusForbidden)
+		case "/unavailable":
+			w.WriteHeader(http.StatusServiceUnavailable)
+		case "/moved":
+			http.Redirect(w, r, "/partial", http.StatusFound)
+		case "/moved-away":
+			http.Redirect(w, r, "/nothing", http.StatusFound)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer srv.Close()
+	f := New(t.TempDir(), "block/test")
+	for path, want := range map[string]bool{
+		"/partial": false, "/whole": false, "/forbidden": false, "/unavailable": false, "/moved": false,
+		"/nothing": true, "/gone": true, "/moved-away": true,
+	} {
+		if got := f.Missing(context.Background(), srv.URL+path); got != want {
+			t.Errorf("Missing(%s) = %v, want %v", path, got, want)
+		}
+	}
+	for _, rawURL := range []string{"http://mirror.example.com/x", "http://127.0.0.1:1/x", "https://%zz/"} {
+		if f.Missing(context.Background(), rawURL) {
+			t.Errorf("Missing(%s) = true for a server that was not asked or did not answer", rawURL)
+		}
+	}
+}

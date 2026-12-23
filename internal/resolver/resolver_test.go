@@ -3,6 +3,7 @@ package resolver
 import (
 	"context"
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 
@@ -59,6 +60,25 @@ func (f *fake) ReleaseByTag(_ context.Context, _, tag string) (*github.Release, 
 	return r, nil
 }
 
+// noDownloads serves nothing. A github_release source must never ask it, so a
+// question is a panic.
+type noDownloads struct{}
+
+func (noDownloads) Missing(_ context.Context, rawURL string) bool {
+	panic("asked the download server about " + rawURL)
+}
+
+// server is a download server holding files, recording what it was asked.
+type server struct {
+	files map[string]bool
+	asked []string
+}
+
+func (s *server) Missing(_ context.Context, rawURL string) bool {
+	s.asked = append(s.asked, rawURL)
+	return !s.files[rawURL]
+}
+
 func src() recipe.Source {
 	return recipe.Source{Type: recipe.TypeGitHubRelease, Repo: "o/r", Asset: "t_{version}_{os}_{arch}.tar.gz", Bin: []string{"t"}}
 }
@@ -100,7 +120,7 @@ func TestResolvePicksNewestPublishedRelease(t *testing.T) {
 			"v1.9.0": {TagName: "v1.9.0", Draft: true},
 		},
 	}
-	res, err := Resolve(context.Background(), f, src(), version.MustParseConstraint("1.7"))
+	res, err := Resolve(context.Background(), f, noDownloads{}, src(), version.MustParseConstraint("1.7"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -164,17 +184,17 @@ func TestResolveSkipsAReleaseThatPublishesNoAssets(t *testing.T) {
 			"v4.5.0": rel("v4.5.0", false),
 		},
 	}
-	res, err := Resolve(ctx, f, src(), version.MustParseConstraint("4"))
+	res, err := Resolve(ctx, f, noDownloads{}, src(), version.MustParseConstraint("4"))
 	if err != nil || res.Version.String() != "4.4.2" {
 		t.Errorf("Resolve() = %s, %v, want 4.4.2", res.Version, err)
 	}
 	f.releases["v4.5.0"] = rel("v4.5.0", false, "t_4.5.0_linux_amd64.tar.gz")
-	res, err = Resolve(ctx, f, src(), version.MustParseConstraint("4"))
+	res, err = Resolve(ctx, f, noDownloads{}, src(), version.MustParseConstraint("4"))
 	if err != nil || res.Version.String() != "4.5.0" {
 		t.Errorf("Resolve() after the assets appeared = %s, %v, want 4.5.0", res.Version, err)
 	}
 	// When no release carries assets, the refusal says so.
-	_, err = Resolve(ctx, &fake{tags: []string{"v4.5.0"}, releases: map[string]*github.Release{"v4.5.0": rel("v4.5.0", false)}}, src(), version.MustParseConstraint("4"))
+	_, err = Resolve(ctx, &fake{tags: []string{"v4.5.0"}, releases: map[string]*github.Release{"v4.5.0": rel("v4.5.0", false)}}, noDownloads{}, src(), version.MustParseConstraint("4"))
 	if diag.Of(err) != diag.NoPublishedRelease || err.Error() != `no published release of o/r matches "4" (checked the newest 1 matching tag: 1 publishes no assets)` {
 		t.Errorf("error = %v", err)
 	}
@@ -184,7 +204,8 @@ func TestResolveHTTP(t *testing.T) {
 	t.Parallel()
 	http := recipe.Source{Type: recipe.TypeHTTP, Repo: "ethereum/go-ethereum", URL: "https://dl.example/geth-{os}-{arch}-{version}-{commit}.tar.gz", StripComponents: 1, Bin: []string{"geth"}}
 	f := &fake{tags: []string{"v1.17.4", "v1.17.5", "v1.18.0-rc1"}}
-	res, err := Resolve(context.Background(), f, http, version.MustParseConstraint("1.17"))
+	dl := &server{files: map[string]bool{"https://dl.example/geth-darwin-amd64-1.17.5-01234567.tar.gz": true}}
+	res, err := Resolve(context.Background(), f, dl, http, version.MustParseConstraint("1.17"))
 	if err != nil || res.Version.String() != "1.17.5" || res.Commit == "" || res.Release != nil {
 		t.Fatalf("Resolve(http) = %+v, %v", res, err)
 	}
@@ -208,6 +229,81 @@ func TestResolveHTTP(t *testing.T) {
 	}
 }
 
+// TestResolveHTTPPassesOverATagWithNoFiles: a tag can be pushed days before the
+// vendor uploads its binaries (Bitcoin Core v32.2). Until any platform's file
+// is there, the newest older version that has one is chosen.
+func TestResolveHTTPPassesOverATagWithNoFiles(t *testing.T) {
+	t.Parallel()
+	vendor := recipe.Source{
+		Type: recipe.TypeHTTP, Repo: "o/r", URL: "https://dl.example/{version}/{target}.tar.gz", Bin: []string{"t"},
+		Target: map[string]string{"linux/amd64": "linux", "darwin/arm64": "mac"},
+	}
+	url := func(v, target string) string { return "https://dl.example/" + v + "/" + target + ".tar.gz" }
+	tests := []struct {
+		name  string
+		tags  []string
+		files []string
+		want  string
+		asked []string
+	}{
+		{
+			name: "the newest version is out: one question", tags: []string{"v32.1", "v32.2"},
+			files: []string{url("32.1", "mac"), url("32.2", "mac"), url("32.2", "linux")},
+			want:  "32.2", asked: []string{url("32.2", "mac")},
+		},
+		{
+			name: "no file of the newest tag is there yet", tags: []string{"v32.1", "v32.2"},
+			files: []string{url("32.1", "mac"), url("32.1", "linux")},
+			want:  "32.1", asked: []string{url("32.2", "mac"), url("32.2", "linux"), url("32.1", "mac")},
+		},
+		{
+			name: "one platform is enough to be out", tags: []string{"v32.1", "v32.2"},
+			files: []string{url("32.1", "mac"), url("32.2", "linux")},
+			want:  "32.2", asked: []string{url("32.2", "mac"), url("32.2", "linux")},
+		},
+		{
+			name: "nothing older to fall back to: no question", tags: []string{"v32.2"},
+			want: "32.2",
+		},
+		{
+			name: "no candidate has files: the newest, after three of them", tags: []string{"v32.0", "v32.1", "v32.2", "v32.3"},
+			files: []string{url("32.0", "mac")},
+			want:  "32.3",
+			asked: []string{url("32.3", "mac"), url("32.3", "linux"), url("32.2", "mac"), url("32.2", "linux"), url("32.1", "mac"), url("32.1", "linux")},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			dl := &server{files: map[string]bool{}}
+			for _, f := range tt.files {
+				dl.files[f] = true
+			}
+			res, err := Resolve(context.Background(), &fake{tags: tt.tags}, dl, vendor, version.MustParseConstraint("32"))
+			if err != nil || res.Version.String() != tt.want || res.Tag != "v"+tt.want {
+				t.Errorf("Resolve() = %s (%s), %v, want %s", res.Version, res.Tag, err, tt.want)
+			}
+			if !slices.Equal(dl.asked, tt.asked) {
+				t.Errorf("asked %q, want %q", dl.asked, tt.asked)
+			}
+		})
+	}
+	// A URL that is the same on every platform is asked about once.
+	one := recipe.Source{Type: recipe.TypeHTTP, Repo: "o/r", URL: "https://dl.example/{version}.tar.gz", Bin: []string{"t"}}
+	dl := &server{files: map[string]bool{"https://dl.example/32.1.tar.gz": true}}
+	res, err := Resolve(context.Background(), &fake{tags: []string{"v32.1", "v32.2"}}, dl, one, version.MustParseConstraint("32"))
+	if err != nil || res.Version.String() != "32.1" || len(dl.asked) != 2 {
+		t.Errorf("Resolve(one URL) = %s, %v after %q, want 32.1 after 2 questions", res.Version, err, dl.asked)
+	}
+	// The commit a template needs is that of the version chosen, and failing
+	// to read it is an error.
+	stamped := vendor
+	stamped.URL = "https://dl.example/{version}-{commit}/{target}.tar.gz"
+	if _, err := Resolve(context.Background(), &failingCommits{fake: fake{tags: []string{"v32.1", "v32.2"}}}, dl, stamped, version.MustParseConstraint("32")); err == nil {
+		t.Error("Resolve() must fail when the commit cannot be resolved")
+	}
+}
+
 // Some upstreams stamp the build commit into the release asset's own name
 // (vyper, Nethermind, Nimbus), so a github_release resolves the tagged commit
 // too — while still taking the URL and digest from the release itself.
@@ -219,7 +315,7 @@ func TestResolveReleaseAssetNamedAfterTheCommit(t *testing.T) {
 	}
 	asset := "vyper.0.4.3+commit.01234567.linux"
 	f := &fake{tags: []string{"v0.4.3"}, releases: map[string]*github.Release{"v0.4.3": rel("v0.4.3", false, asset)}}
-	res, err := Resolve(context.Background(), f, vyper, version.MustParseConstraint("0.4"))
+	res, err := Resolve(context.Background(), f, noDownloads{}, vyper, version.MustParseConstraint("0.4"))
 	if err != nil || res.Commit == "" || res.Release == nil {
 		t.Fatalf("Resolve(commit asset) = %+v, %v", res, err)
 	}
@@ -229,7 +325,7 @@ func TestResolveReleaseAssetNamedAfterTheCommit(t *testing.T) {
 	}
 	// A release that resolves but whose commit cannot be read is an error,
 	// not an artifact named after an empty commit.
-	if _, err := Resolve(context.Background(), &failingCommits{fake: *f}, vyper, version.MustParseConstraint("0.4")); err == nil {
+	if _, err := Resolve(context.Background(), &failingCommits{fake: *f}, noDownloads{}, vyper, version.MustParseConstraint("0.4")); err == nil {
 		t.Error("Resolve() must fail when the commit cannot be resolved")
 	}
 }
@@ -243,17 +339,17 @@ func (f *failingCommits) Commit(context.Context, string, string) (string, error)
 func TestResolveErrors(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
-	_, err := Resolve(ctx, &fake{tags: []string{"v1.0.0"}}, src(), version.MustParseConstraint("2"))
+	_, err := Resolve(ctx, &fake{tags: []string{"v1.0.0"}}, noDownloads{}, src(), version.MustParseConstraint("2"))
 	if err == nil || err.Error() != `no version of o/r matches "2"` {
 		t.Errorf("error = %v", err)
 	}
-	_, err = Resolve(ctx, &fake{tags: []string{"v2.0.0"}, releases: map[string]*github.Release{"v2.0.0": rel("v2.0.0", true)}}, src(), version.MustParseConstraint("2"))
+	_, err = Resolve(ctx, &fake{tags: []string{"v2.0.0"}, releases: map[string]*github.Release{"v2.0.0": rel("v2.0.0", true)}}, noDownloads{}, src(), version.MustParseConstraint("2"))
 	if err == nil || err.Error() != `no published release of o/r matches "2" (checked the newest 1 matching tag: 1 is a pre-release)` {
 		t.Errorf("error = %v", err)
 	}
 	// A tag the upstream pushed without a release behind it is told apart
 	// from a pre-release, and a mixture counts each reason.
-	_, err = Resolve(ctx, &fake{tags: []string{"v2.0.0"}, releases: map[string]*github.Release{}}, src(), version.MustParseConstraint("2"))
+	_, err = Resolve(ctx, &fake{tags: []string{"v2.0.0"}, releases: map[string]*github.Release{}}, noDownloads{}, src(), version.MustParseConstraint("2"))
 	if err == nil || err.Error() != `no published release of o/r matches "2" (checked the newest 1 matching tag: 1 has no release)` {
 		t.Errorf("error = %v", err)
 	}
@@ -261,18 +357,18 @@ func TestResolveErrors(t *testing.T) {
 	draft.Draft = true
 	mixed := &fake{tags: []string{"v2.0.0", "v2.1.0", "v2.2.0", "v2.3.0"}, releases: map[string]*github.Release{
 		"v2.1.0": draft, "v2.2.0": rel("v2.2.0", true), "v2.3.0": rel("v2.3.0", true)}}
-	_, err = Resolve(ctx, mixed, src(), version.MustParseConstraint("2"))
+	_, err = Resolve(ctx, mixed, noDownloads{}, src(), version.MustParseConstraint("2"))
 	if err == nil || err.Error() != `no published release of o/r matches "2" (checked the newest 4 matching tags: 1 has no release, 1 is a draft, 2 are pre-releases)` {
 		t.Errorf("error = %v", err)
 	}
 	boom := errors.New("boom")
-	_, err = Resolve(ctx, &fake{err: boom}, src(), version.MustParseConstraint("2"))
+	_, err = Resolve(ctx, &fake{err: boom}, noDownloads{}, src(), version.MustParseConstraint("2"))
 	if !errors.Is(err, boom) {
 		t.Errorf("error = %v", err)
 	}
 	// A transport error on the release lookup is surfaced, not skipped.
 	failing := &failingReleases{fake: &fake{tags: []string{"v1.0.0"}}}
-	_, err = Resolve(ctx, failing, src(), version.MustParseConstraint("1"))
+	_, err = Resolve(ctx, failing, noDownloads{}, src(), version.MustParseConstraint("1"))
 	if err == nil || err.Error() != "boom" {
 		t.Errorf("error = %v", err)
 	}
@@ -285,7 +381,7 @@ func TestResolveErrors(t *testing.T) {
 		tags[i] = "v" + tags[i]
 	}
 	f := &fake{tags: tags, releases: map[string]*github.Release{"v1.0.0": rel("v1.0.0", false)}}
-	_, err = Resolve(ctx, f, src(), version.MustParseConstraint("1"))
+	_, err = Resolve(ctx, f, noDownloads{}, src(), version.MustParseConstraint("1"))
 	if err == nil || !strings.Contains(err.Error(), "checked the newest 10 matching tags: 10 have no release") || len(f.lookups) != maxReleaseLookups {
 		t.Errorf("error = %v, lookups = %d", err, len(f.lookups))
 	}

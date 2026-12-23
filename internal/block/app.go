@@ -531,7 +531,7 @@ func (a *App) resolve(ctx context.Context, src recipe.Source, c version.Constrai
 	if c.IsChannel() {
 		return resolver.ResolveChannelConstraint(ctx, a.Releases, src, c)
 	}
-	return resolver.Resolve(ctx, a.Releases, src, c)
+	return resolver.Resolve(ctx, a.Releases, a.Fetcher, src, c)
 }
 
 // resolveExact re-resolves an already pinned release, needed when a new

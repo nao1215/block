@@ -146,6 +146,11 @@ git tags of the repository           (GET /repos/{repo}/git/matching-refs/tags/{
   → pick the asset named by the recipe for each platform
 ```
 
+A source of type `http` has no release to fetch. block asks its download server
+for the newest tag's file instead, and takes an older tag when the server
+answers "not found" for every platform. Bitcoin Core tags a version days before
+it uploads the binaries.
+
 block lists tags instead of paging through `/releases` because a project such
 as Foundry has hundreds of nightly builds in its release list.
 
