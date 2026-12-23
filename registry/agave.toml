@@ -8,6 +8,11 @@
 # (anza-xyz/agave#15471, backported to the 4.4 line as #16469): v4.3.2 is the
 # last release with solana-release-x86_64-pc-windows-msvc.tar.bz2, and from
 # v4.4.0 on a Windows user would be sent to an asset that does not exist.
+#
+# macOS x86-64 is not claimed either. Anza stopped building it
+# (anza-xyz/agave#16589), and the v4.5 changelog says the prebuilt is no longer
+# provided: v4.4.2 is the last release with
+# solana-release-x86_64-apple-darwin.tar.bz2.
 name = "agave"
 ecosystems = ["solana"]
 description = "Solana validator client and CLI suite, including a local test validator"
@@ -17,7 +22,7 @@ type = "github_release"
 repo = "anza-xyz/agave"
 asset = "solana-release-{arch}-{os}.tar.bz2"
 strip_components = 1
-platforms = ["linux/amd64", "darwin/amd64", "darwin/arm64"]
+platforms = ["linux/amd64", "darwin/arm64"]
 bin = ["bin/solana", "bin/solana-keygen", "bin/solana-test-validator", "bin/agave-ledger-tool"]
 
 [source.os]
