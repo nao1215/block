@@ -13,7 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- `block lock` no longer fails on an `http` source whose newest tag has no files on the download server yet. Bitcoin Core tagged v32.2 on 2026-12-20 before uploading its binaries, so `bitcoin-core = "32"` stopped with a 404; block now locks 32.1 until they are there. A version written in full is still tried as written.
+- `block lock` no longer fails on an `http` source whose newest tag has no files on the download server yet. It takes the newest of the last three tags that has files, so `bitcoin-core = "32"` locks 32.1 while 32.2 is tagged but not uploaded. A version written in full is still tried as written.
 
 ### Changed
 
