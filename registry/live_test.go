@@ -38,6 +38,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nao1215/block/internal/diag"
 	"github.com/nao1215/block/internal/fetch"
 	"github.com/nao1215/block/internal/github"
 	"github.com/nao1215/block/internal/platform"
@@ -97,13 +98,22 @@ func TestLiveRegistry(t *testing.T) {
 				t.Logf("the %d line has no installable release yet; checking %q instead", majors[0], c)
 			}
 			v := res.Version
+			t.Logf("checking %s", v)
 
 			// Every platform the recipe claims must have an artifact that
 			// really exists upstream.
 			here := platform.Current()
 			var mine resolver.Artifact
+			missingHere := false
 			for _, p := range rec.Source.SupportedPlatforms() {
 				art, err := resolver.ArtifactFor(res, rec.Source, p)
+				if gap, ok := knownGap(rec.Name, p, v); ok && diag.Of(err) == diag.AssetMissing {
+					t.Logf("%s: known upstream gap in %s: %s", p, v, gap.reason)
+					if p == here {
+						missingHere = true
+					}
+					continue
+				}
 				if err != nil {
 					t.Errorf("%s: %v", p, err)
 					continue
@@ -116,6 +126,9 @@ func TestLiveRegistry(t *testing.T) {
 					continue
 				}
 				t.Logf("%s: %s (digest published: %v)", p, art.URL, art.SHA256 != "")
+			}
+			if missingHere {
+				t.Skipf("%s %s has no build for %s, which is a known upstream gap", rec.Name, v, here)
 			}
 			if mine.URL == "" {
 				// Not a gap: the recipe says this upstream ships nothing
@@ -162,6 +175,43 @@ func TestLiveRegistry(t *testing.T) {
 			}
 		})
 	}
+}
+
+// upstreamGap is a build an upstream still means to publish but left out of
+// some releases. The recipe stays right, so it keeps claiming the platform and
+// older versions stay installable there; only the releases named here are
+// excused, and only for the asset being absent.
+type upstreamGap struct {
+	tool, platform string
+	// versions is the constraint the gap covers. Keep it as narrow as the
+	// evidence: the first release outside it is checked in full again, which
+	// is when someone has to look at whether the platform is coming back.
+	versions string
+	reason   string
+}
+
+// upstreamGaps lists them. A platform an upstream has dropped does not belong
+// here: remove it from the recipe in block-registry. Delete an entry once a
+// newer release carries the build.
+var upstreamGaps = []upstreamGap{ //nolint:gochecknoglobals // immutable table
+	{
+		tool: "agave", platform: "darwin/arm64", versions: "4.5",
+		reason: "Anza's v4.5 pipeline still has the Apple silicon build, but v4.5.0 to v4.5.2 were published without it; anza-xyz/agave#17409 moves that build to GitHub Actions",
+	},
+	{
+		tool: "surfpool", platform: "darwin/amd64", versions: "1.11.0",
+		reason: "the Intel macOS build of v1.11.0 failed in CI; solana-foundation/surfpool#1038 fixed it and the target is still in the build matrix",
+	},
+}
+
+// knownGap reports the gap that covers tool v on p, if there is one.
+func knownGap(tool string, p platform.Platform, v version.Version) (upstreamGap, bool) {
+	for _, g := range upstreamGaps {
+		if g.tool == tool && g.platform == p.String() && version.MustParseConstraint(g.versions).Matches(v) {
+			return g, true
+		}
+	}
+	return upstreamGap{}, false
 }
 
 // majorLines lists the major versions the recipe's tags expose, newest first.
