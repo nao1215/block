@@ -163,6 +163,38 @@ func (f *Fetcher) Fetch(ctx context.Context, rawURL, want string) (path, sha str
 	return f.Path(sha), sha, false, nil
 }
 
+// Missing reports whether the server says there is no file at rawURL: a 404 or
+// a 410. Anything else — a server that does not answer, a refused redirect, a
+// gateway error — is not proof of that, and reports false, so that the
+// download which follows is what names the problem.
+func (f *Fetcher) Missing(ctx context.Context, rawURL string) bool {
+	if CheckURL(rawURL) != nil {
+		return false
+	}
+	ctx, cancel := context.WithTimeout(ctx, missingTimeout)
+	defer cancel()
+	// One byte of a GET rather than a HEAD: some CDNs answer HEAD with an
+	// error for a file they serve.
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, rawURL, nil)
+	if err != nil {
+		return false
+	}
+	req.Header.Set("Range", "bytes=0-0")
+	if f.UserAgent != "" {
+		req.Header.Set("User-Agent", f.UserAgent)
+	}
+	resp, err := f.HTTP.Do(req)
+	if err != nil {
+		return false
+	}
+	defer resp.Body.Close() //nolint:errcheck // the body is not read
+	return resp.StatusCode == http.StatusNotFound || resp.StatusCode == http.StatusGone
+}
+
+// missingTimeout bounds one question to a download server. It is asked while
+// resolving, before anything is worth waiting ten minutes for.
+const missingTimeout = 30 * time.Second
+
 // verifyCached reports whether the cache holds a blob that really hashes to
 // want. A blob whose bytes do not match its name is deleted: it is either a
 // truncated download or a damaged cache restore, and either way the artifact

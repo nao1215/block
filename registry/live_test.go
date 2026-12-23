@@ -89,7 +89,7 @@ func TestLiveRegistry(t *testing.T) {
 			// or a new major published as a pre-release, which block skips by
 			// design. A recipe is broken when NO line resolves, and that is
 			// what fails here.
-			res, c, err := resolveNewestLine(ctx, gh, rec.Source, majors)
+			res, c, err := resolveNewestLine(ctx, gh, fetcher, rec.Source, majors)
 			if err != nil {
 				t.Fatalf("no major line of %s resolves: %v", rec.Source.Repo, err)
 			}
@@ -190,11 +190,11 @@ func majorLines(ctx context.Context, gh *github.Client, src recipe.Source) ([]in
 
 // resolveNewestLine resolves the newest major line that has something
 // installable, and reports which constraint that was.
-func resolveNewestLine(ctx context.Context, gh *github.Client, src recipe.Source, majors []int) (resolver.Resolution, version.Constraint, error) {
+func resolveNewestLine(ctx context.Context, gh *github.Client, dl resolver.Downloads, src recipe.Source, majors []int) (resolver.Resolution, version.Constraint, error) {
 	var last error
 	for _, major := range majors {
 		c := version.MustParseConstraint(strconv.Itoa(major))
-		res, err := resolver.Resolve(ctx, gh, src, c)
+		res, err := resolver.Resolve(ctx, gh, dl, src, c)
 		if err == nil {
 			return res, c, nil
 		}

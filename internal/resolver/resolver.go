@@ -4,7 +4,8 @@
 //	tags (git/matching-refs)  ->  parse with recipe  ->  apply constraint
 //	  github_release: newest first, fetch the release by tag, skip draft /
 //	                  pre-release, pick the asset the recipe names
-//	  http:           newest tag wins
+//	  http:           newest first, skip a tag whose files the download
+//	                  server does not have yet
 //
 // A channel constraint takes a different road, because a channel is a tag that
 // moves: it is dereferenced to the commit it points at, and the release tagged
@@ -33,6 +34,22 @@ import (
 // maxReleaseLookups bounds how many candidate tags are checked for a
 // published release before giving up.
 const maxReleaseLookups = 10
+
+// maxDownloadLookups bounds how many candidate tags of an http source are
+// checked for files. It is smaller than maxReleaseLookups because each check
+// can cost one request per platform, and only the newest tag or two are ever
+// waiting for their upload.
+const maxDownloadLookups = 3
+
+// Downloads answers whether a download server lacks a file. An http source has
+// no release to ask about, so this is the only sign that a tag was pushed
+// before its binaries were uploaded.
+type Downloads interface {
+	// Missing reports true only when the server says there is no such file.
+	// A server that cannot be reached, or answers anything else, is not
+	// evidence that the file is absent.
+	Missing(ctx context.Context, rawURL string) bool
+}
 
 // Releases is the upstream query surface the resolver needs.
 type Releases interface {
@@ -103,8 +120,9 @@ func Versions(ctx context.Context, rel Releases, src recipe.Source, c version.Co
 
 // Resolve picks the newest version satisfying c that the source can deliver:
 // for a GitHub release source, the newest published release that is not a
-// draft or a pre-release and carries at least one asset.
-func Resolve(ctx context.Context, rel Releases, src recipe.Source, c version.Constraint) (Resolution, error) {
+// draft or a pre-release and carries at least one asset; for an http source,
+// the newest tag the download server has a file for.
+func Resolve(ctx context.Context, rel Releases, dl Downloads, src recipe.Source, c version.Constraint) (Resolution, error) {
 	vs, err := Versions(ctx, rel, src, c)
 	if err != nil {
 		return Resolution{}, err
@@ -113,7 +131,7 @@ func Resolve(ctx context.Context, rel Releases, src recipe.Source, c version.Con
 		return Resolution{}, diag.NoMatchingVersion.Errorf("no version of %s matches %q", src.Repo, c)
 	}
 	if src.Type == recipe.TypeHTTP {
-		return Exact(ctx, rel, src, vs[len(vs)-1])
+		return resolveHTTP(ctx, rel, dl, src, vs)
 	}
 	lookups := 0
 	var skipped skippedTags
@@ -151,6 +169,59 @@ func Resolve(ctx context.Context, rel Releases, src recipe.Source, c version.Con
 	}
 	return Resolution{}, diag.NoPublishedRelease.Errorf("no published release of %s matches %q (checked the newest %s: %s)",
 		src.Repo, c, plural(lookups, "matching tag", "matching tags"), skipped)
+}
+
+// resolveHTTP picks the newest of vs (sorted ascending, not empty) that the
+// download server has a file for. An upstream can tag a version days before it
+// uploads the binaries (Bitcoin Core does), and until then every platform's
+// URL is a 404. When none of the newest candidates has files, the URL template
+// is the likelier culprit than the upload, so the newest version is returned
+// and its download names the URL that is not there.
+func resolveHTTP(ctx context.Context, rel Releases, dl Downloads, src recipe.Source, vs []version.Version) (Resolution, error) {
+	var newest Resolution
+	for n := range min(len(vs), maxDownloadLookups) {
+		res, err := Exact(ctx, rel, src, vs[len(vs)-1-n])
+		if err != nil {
+			return Resolution{}, err
+		}
+		if n == 0 {
+			newest = res
+			// With nothing older to fall back to, the answer is the same
+			// whatever the server says.
+			if len(vs) == 1 {
+				break
+			}
+		}
+		uploaded, err := anyUploaded(ctx, dl, src, res)
+		if err != nil {
+			return Resolution{}, err
+		}
+		if uploaded {
+			return res, nil
+		}
+	}
+	return newest, nil
+}
+
+// anyUploaded reports whether the download server may have a file of res for
+// at least one platform the source ships. It stops at the first one, so a
+// version that is out costs one request.
+func anyUploaded(ctx context.Context, dl Downloads, src recipe.Source, res Resolution) (bool, error) {
+	asked := map[string]bool{}
+	for _, p := range src.SupportedPlatforms() {
+		art, err := ArtifactFor(res, src, p)
+		if err != nil {
+			return false, err
+		}
+		if asked[art.URL] {
+			continue
+		}
+		asked[art.URL] = true
+		if !dl.Missing(ctx, art.URL) {
+			return true, nil
+		}
+	}
+	return false, nil
 }
 
 // skippedTags counts why each tag [Resolve] looked at was passed over, so the

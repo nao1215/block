@@ -69,6 +69,9 @@ type release struct {
 	prerelease bool
 	// noRelease marks a tag that exists without a GitHub release.
 	noRelease bool
+	// notUploaded marks a tag whose archives the vendor download host of a
+	// blobs repository does not serve yet.
+	notUploaded bool
 	// assets maps "os/arch" to the asset file name for this tag.
 	assets map[string]string
 	// bins lists the script executables inside each archive, as archive paths.
@@ -290,6 +293,12 @@ func Fixtures() []Repo {
 			// os and arch, like Bitcoin Core's.
 			{tag: "v29.4", at: 1, bins: []string{"bin/quirkyd"}, prefix: "quirky-29.4"},
 			{tag: "v29.5", at: 2, bins: []string{"bin/quirkyd"}, prefix: "quirky-29.5"},
+		}},
+		{owner: "example", name: "lagging", blobs: true, releases: []release{
+			// A vendor host whose newest tag is pushed days before its
+			// binaries are uploaded, the way Bitcoin Core releases.
+			{tag: "v29.4", at: 1, bins: []string{"bin/laggingd"}, prefix: "lagging-29.4"},
+			{tag: "v29.5", at: 1, notUploaded: true},
 		}},
 		{owner: "example", name: "rawbin", releases: []release{
 			// A single raw executable per platform, no archive.
@@ -798,7 +807,7 @@ func (s *Server) serveVersionedBlob(w http.ResponseWriter, r *http.Request, dir,
 			continue
 		}
 		for _, rel := range rp.releases {
-			if rel.tag == "v"+ver {
+			if rel.tag == "v"+ver && !rel.notUploaded {
 				s.writeArchive(w, file, rel)
 				return
 			}

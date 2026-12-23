@@ -222,6 +222,50 @@ func TestLockHTTPSourceAndRawExecutable(t *testing.T) {
 	}
 }
 
+// TestLockHTTPSourcePassesOverATagWithNoFilesYet: Bitcoin Core pushes a tag
+// days before bitcoincore.org serves its binaries (v32.2 was tagged on
+// 2026-12-20 and answered 404 for every platform). lock has to pin the newest
+// version that can be downloaded, and --check has to agree with it.
+func TestLockHTTPSourcePassesOverATagWithNoFilesYet(t *testing.T) {
+	t.Parallel()
+	h := newHarness(t, "/t1")
+	source := func(constraint string) string {
+		return `platforms = ["linux/amd64", "darwin/arm64"]
+
+[tools.lagging]
+version = "` + constraint + `"
+
+[tools.lagging.source]
+type = "http"
+repo = "example/lagging"
+url = "` + h.srv.URL + `/blobs/lagging-{version}/lagging-{version}-{target}.tar.gz"
+strip_components = 1
+bin = ["bin/laggingd"]
+
+[tools.lagging.source.target]
+"linux/amd64" = "x86_64-linux-gnu"
+"darwin/arm64" = "arm64-apple-darwin"
+`
+	}
+	h.manifest(t, source("29"))
+	if err := h.Lock(context.Background(), nil, false); err != nil {
+		t.Fatalf("Lock() = %v, want the newest version that has files", err)
+	}
+	if got := h.stdout.String(); !strings.Contains(got, "locked 29.4") {
+		t.Errorf("stdout = %q, want 29.4 locked", got)
+	}
+	if err := h.Lock(context.Background(), nil, true); err != nil {
+		t.Errorf("Lock(check) = %v, want the lockfile to be current", err)
+	}
+	// A version asked for by its full name is never swapped for another: the
+	// refusal names the file that is not there.
+	h.manifest(t, source("29.5"))
+	err := h.Lock(context.Background(), nil, false)
+	if diag.Of(err) != diag.DownloadFailed || !strings.Contains(err.Error(), "lagging-29.5-arm64-apple-darwin.tar.gz: 404 Not Found") {
+		t.Errorf("Lock(29.5) = %v, want the 404 of its archive", err)
+	}
+}
+
 func TestLockNamesOnlyThoseTools(t *testing.T) {
 	t.Parallel()
 	h := newHarness(t, "/t1")
