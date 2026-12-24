@@ -710,6 +710,11 @@ func TestCopyLinkedKeepsTheExecutableBit(t *testing.T) {
 		t.Skip("no executable bit")
 	}
 	dir := t.TempDir()
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer root.Close() //nolint:errcheck // a directory handle
 	for _, tc := range []struct {
 		name string
 		mode os.FileMode
@@ -723,7 +728,7 @@ func TestCopyLinkedKeepsTheExecutableBit(t *testing.T) {
 			t.Fatal(err)
 		}
 		dst := filepath.Join(dir, tc.name+".copy")
-		if err := copyLinked(src, dst); err != nil {
+		if err := copyLinked(root, tc.name, tc.name+".copy"); err != nil {
 			t.Fatal(err)
 		}
 		st, err := os.Stat(dst)

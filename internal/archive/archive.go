@@ -140,6 +140,11 @@ func extractTar(src, dst string, strip int, decompress func(io.Reader) (io.Reade
 	if err != nil {
 		return err
 	}
+	root, err := os.OpenRoot(dst)
+	if err != nil {
+		return err
+	}
+	defer root.Close() //nolint:errcheck // a directory handle
 	tr := tar.NewReader(r)
 	left := newBudget()
 	var links []string // where each symlink was created
@@ -170,11 +175,11 @@ func extractTar(src, dst string, strip int, decompress func(io.Reader) (io.Reade
 		switch hdr.Typeflag {
 		case tar.TypeDir:
 			// #nosec G301 -- installed tools live in a directory every user of the machine reads, as with go install
-			if err := os.MkdirAll(target, dirMode); err != nil {
+			if err := root.MkdirAll(inRoot(dst, target), dirMode); err != nil {
 				return err
 			}
 		case tar.TypeReg:
-			n, err := writeFile(target, tr, hdr.FileInfo().Mode())
+			n, err := writeFile(root, inRoot(dst, target), tr, hdr.FileInfo().Mode())
 			if err != nil {
 				return err
 			}
@@ -182,7 +187,7 @@ func extractTar(src, dst string, strip int, decompress func(io.Reader) (io.Reade
 				return err
 			}
 		case tar.TypeSymlink:
-			if err := symlink(dst, target, hdr.Linkname, hdr.Name); err != nil {
+			if err := symlink(root, dst, target, hdr.Linkname, hdr.Name); err != nil {
 				return err
 			}
 			links = append(links, target)
@@ -195,7 +200,7 @@ func extractTar(src, dst string, strip int, decompress func(io.Reader) (io.Reade
 			if !ok {
 				return diag.PathEscape.Errorf("refusing to extract %q: it links to %q, which is not in the archive", hdr.Name, hdr.Linkname)
 			}
-			if err := hardlink(dst, target, name, hdr.Name); err != nil {
+			if err := hardlink(root, dst, target, name, hdr.Name); err != nil {
 				return err
 			}
 		default:
@@ -213,6 +218,11 @@ func extractZip(src, dst string, strip int) error {
 		return diag.ArchiveUnreadable.Errorf("invalid zip archive: %w", err)
 	}
 	defer zr.Close() //nolint:errcheck // read-only
+	root, err := os.OpenRoot(dst)
+	if err != nil {
+		return err
+	}
+	defer root.Close() //nolint:errcheck // a directory handle
 	left := newBudget()
 	var links []string // where each symlink was created
 	for _, zf := range zr.File {
@@ -231,7 +241,7 @@ func extractZip(src, dst string, strip int) error {
 		switch {
 		case mode.IsDir():
 			// #nosec G301 -- installed tools live in a directory every user of the machine reads, as with go install
-			if err := os.MkdirAll(target, dirMode); err != nil {
+			if err := root.MkdirAll(inRoot(dst, target), dirMode); err != nil {
 				return err
 			}
 		case mode&os.ModeSymlink != 0:
@@ -252,7 +262,7 @@ func extractZip(src, dst string, strip int) error {
 			if len(linkname) > maxLinkBytes {
 				return diag.ArchiveTooLarge.Errorf("refusing to extract %q: its link target is longer than %d bytes", zf.Name, maxLinkBytes)
 			}
-			if err := symlink(dst, target, string(linkname), zf.Name); err != nil {
+			if err := symlink(root, dst, target, string(linkname), zf.Name); err != nil {
 				return err
 			}
 			links = append(links, target)
@@ -261,7 +271,7 @@ func extractZip(src, dst string, strip int) error {
 			if err != nil {
 				return err
 			}
-			n, err := writeFile(target, rc, mode)
+			n, err := writeFile(root, inRoot(dst, target), rc, mode)
 			_ = rc.Close()
 			if err != nil {
 				return err
@@ -278,8 +288,6 @@ func extractZip(src, dst string, strip int) error {
 	return checkLinks(dst, links)
 }
 
-// link is a symlink an archive member asked for, kept until every member has
-// been written.
 // checkLinks refuses an archive whose symlinks leave dst through one another.
 // Each target was held to dst as text when the link was made, but "up/.." is
 // dst as text and its parent once "up" is a link to ".". The links can come in
@@ -363,23 +371,23 @@ func leaves(dst, p string) bool {
 // A dangling link is allowed. Archives list members in their own order, and a
 // link to a file that comes later is not an error; what the link may not do
 // is leave the directory.
-func symlink(dst, target, linkname, name string) error {
+func symlink(root *os.Root, dst, target, linkname, name string) error {
 	resolved, err := linkTarget(dst, target, linkname, name)
 	if err != nil {
 		return err
 	}
 	// #nosec G301 -- installed tools live in a directory every user of the machine reads, as with go install
-	if err := os.MkdirAll(filepath.Dir(target), dirMode); err != nil {
+	if err := root.MkdirAll(filepath.Dir(inRoot(dst, target)), dirMode); err != nil {
 		return err
 	}
-	if err := os.Symlink(filepath.FromSlash(linkname), target); err != nil {
+	if err := root.Symlink(filepath.FromSlash(linkname), inRoot(dst, target)); err != nil {
 		// Windows needs a privilege block will not ask for. The target is
 		// inside the install directory, so a copy of it is the same thing to
 		// everything that follows — when it has been unpacked already.
-		if st, lerr := os.Lstat(resolved); lerr != nil || !st.Mode().IsRegular() {
+		if st, lerr := root.Lstat(inRoot(dst, resolved)); lerr != nil || !st.Mode().IsRegular() {
 			return diag.UnsupportedEntry.Errorf("refusing to extract %q: this filesystem cannot link to %q (%w)", name, linkname, err)
 		}
-		return copyLinked(resolved, target)
+		return copyLinked(root, inRoot(dst, resolved), inRoot(dst, target))
 	}
 	return nil
 }
@@ -387,7 +395,7 @@ func symlink(dst, target, linkname, name string) error {
 // hardlink reproduces a hard link between two members of one archive. The
 // member it points at has to be there already, which is what an archive that
 // carries one guarantees.
-func hardlink(dst, target, linkname, name string) error {
+func hardlink(root *os.Root, dst, target, linkname, name string) error {
 	resolved, err := linkTarget(dst, target, linkname, name)
 	if err != nil {
 		return err
@@ -398,15 +406,15 @@ func hardlink(dst, target, linkname, name string) error {
 	// A hard link is a second name for a member the archive already wrote.
 	// One pointing at something that is not there is a broken archive, not a
 	// link, and saying which name is missing is the only useful thing to say.
-	if st, err := os.Lstat(resolved); err != nil || !st.Mode().IsRegular() {
+	if st, err := root.Lstat(inRoot(dst, resolved)); err != nil || !st.Mode().IsRegular() {
 		return diag.UnsupportedEntry.Errorf("refusing to extract %q: it links to %q, which the archive did not write", name, linkname)
 	}
 	// #nosec G301 -- installed tools live in a directory every user of the machine reads, as with go install
-	if err := os.MkdirAll(filepath.Dir(target), dirMode); err != nil {
+	if err := root.MkdirAll(filepath.Dir(inRoot(dst, target)), dirMode); err != nil {
 		return err
 	}
-	if err := os.Link(resolved, target); err != nil {
-		return copyLinked(resolved, target)
+	if err := root.Link(inRoot(dst, resolved), inRoot(dst, target)); err != nil {
+		return copyLinked(root, inRoot(dst, resolved), inRoot(dst, target))
 	}
 	return nil
 }
@@ -437,12 +445,12 @@ func linkTarget(dst, target, linkname, name string) (string, error) {
 // copyLinked stands in for a link the filesystem would not make, by copying
 // what it points at. The caller has checked that the target is a regular file
 // inside the destination.
-func copyLinked(resolved, target string) error {
-	st, err := os.Lstat(resolved)
+func copyLinked(root *os.Root, resolved, target string) error {
+	st, err := root.Lstat(resolved)
 	if err != nil {
 		return err
 	}
-	in, err := os.Open(resolved) // #nosec G304 -- inside the destination, already checked
+	in, err := root.Open(resolved)
 	if err != nil {
 		return err
 	}
@@ -451,7 +459,7 @@ func copyLinked(resolved, target string) error {
 	if st.Mode()&0o100 != 0 {
 		perm = execMode
 	}
-	out, err := os.OpenFile(target, os.O_CREATE|os.O_WRONLY|os.O_EXCL, perm) // #nosec G304 -- inside the destination
+	out, err := root.OpenFile(target, os.O_CREATE|os.O_WRONLY|os.O_EXCL, perm)
 	if err != nil {
 		return err
 	}
@@ -525,10 +533,21 @@ func driveLetter(name string) bool {
 	return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')
 }
 
+// inRoot is the name of target, a path safePath or linkTarget returned, relative
+// to dst. Members are written through an os.Root on dst, so that the operating
+// system refuses to leave it even where the checks on names would miss a way out.
+func inRoot(dst, target string) string {
+	rel, err := filepath.Rel(dst, target)
+	if err != nil {
+		return target // not in dst, so the root refuses it
+	}
+	return rel
+}
+
 // writeFile writes one archive member and reports how many bytes it held.
-func writeFile(target string, r io.Reader, mode os.FileMode) (int64, error) {
+func writeFile(root *os.Root, target string, r io.Reader, mode os.FileMode) (int64, error) {
 	// #nosec G301 -- installed tools live in a directory every user of the machine reads, as with go install
-	if err := os.MkdirAll(filepath.Dir(target), dirMode); err != nil {
+	if err := root.MkdirAll(filepath.Dir(target), dirMode); err != nil {
 		return 0, err
 	}
 	perm := os.FileMode(fileMode)
@@ -540,7 +559,7 @@ func writeFile(target string, r io.Reader, mode os.FileMode) (int64, error) {
 	// case-insensitive filesystem "tool" and "TOOL" are one file, and an
 	// archive that relies on which of them lands last means different things
 	// on macOS and on Linux.
-	f, err := os.OpenFile(target, os.O_CREATE|os.O_WRONLY|os.O_EXCL, perm) // #nosec G304 -- inside the install dir
+	f, err := root.OpenFile(target, os.O_CREATE|os.O_WRONLY|os.O_EXCL, perm)
 	if errors.Is(err, os.ErrExist) {
 		return 0, diag.DuplicateEntry.Errorf("refusing to extract %q: the archive already wrote that file (names differing only in case are one file on some filesystems)", filepath.Base(target))
 	}
