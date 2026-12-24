@@ -151,7 +151,7 @@ func extractTar(src, dst string, strip int, decompress func(io.Reader) (io.Reade
 	for {
 		hdr, err := tr.Next()
 		if errors.Is(err, io.EOF) {
-			return checkLinks(dst, links)
+			return checkLinks(root, dst, links)
 		}
 		if err != nil {
 			return diag.ArchiveUnreadable.Errorf("invalid tar archive: %w", err)
@@ -285,7 +285,7 @@ func extractZip(src, dst string, strip int) error {
 			return diag.UnsupportedEntry.Errorf("refusing to extract %q: unsupported entry type", zf.Name)
 		}
 	}
-	return checkLinks(dst, links)
+	return checkLinks(root, dst, links)
 }
 
 // checkLinks refuses an archive whose symlinks leave dst through one another.
@@ -293,16 +293,16 @@ func extractZip(src, dst string, strip int) error {
 // dst as text and its parent once "up" is a link to ".". The links can come in
 // either order, so this is only known when all of them are there. Nothing is
 // written through a link meanwhile: safePath refuses a member behind one.
-func checkLinks(dst string, links []string) error {
+func checkLinks(root *os.Root, dst string, links []string) error {
 	for _, target := range links {
-		if !leaves(dst, target) {
+		if !leaves(root, dst, target) {
 			continue
 		}
 		name, err := filepath.Rel(dst, target)
 		if err != nil {
 			name = target
 		}
-		linkname, err := os.Readlink(target)
+		linkname, err := root.Readlink(inRoot(dst, target))
 		if err != nil {
 			return diag.PathEscape.Errorf("refusing to extract %q: it links outside the destination", filepath.ToSlash(name))
 		}
@@ -318,7 +318,7 @@ const maxLinkHops = 255
 // leaves reports whether p, a path inside dst, leads out of dst once the
 // links on the way are followed as the operating system follows them. A path
 // that does not exist, or loops, leads nowhere and so does not leave.
-func leaves(dst, p string) bool {
+func leaves(root *os.Root, dst, p string) bool {
 	rel, err := filepath.Rel(dst, p)
 	if err != nil {
 		return true
@@ -342,7 +342,7 @@ func leaves(dst, p string) bool {
 		if rel, err := filepath.Rel(dst, next); err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
 			return true
 		}
-		linkname, err := os.Readlink(next)
+		linkname, err := root.Readlink(inRoot(dst, next))
 		if err != nil {
 			at = append(at, next)
 			continue
@@ -400,7 +400,7 @@ func hardlink(root *os.Root, dst, target, linkname, name string) error {
 	if err != nil {
 		return err
 	}
-	if leaves(dst, resolved) {
+	if leaves(root, dst, resolved) {
 		return diag.PathEscape.Errorf("refusing to extract %q: it links to %q, which is outside the destination", name, linkname)
 	}
 	// A hard link is a second name for a member the archive already wrote.
