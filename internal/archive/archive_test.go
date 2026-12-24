@@ -586,6 +586,103 @@ func TestExtractRefusesWritingThroughALink(t *testing.T) {
 	}
 }
 
+// A link's target can read as inside the destination and still leave it, when
+// the path passes through another link: "up/.." is the destination as text,
+// and its parent once "up" is a link to ".". Every such chain is refused,
+// whichever of its links comes first in the archive.
+func TestExtractRefusesALinkThatLeavesThroughAnotherLink(t *testing.T) {
+	t.Parallel()
+	up := member{name: "up", typ: tar.TypeSymlink, link: ".", mode: 0o777}
+	escape := member{name: "escape", typ: tar.TypeSymlink, link: "up/..", mode: 0o777}
+	tests := []struct {
+		name    string
+		members []member
+	}{
+		{"the link it passes through comes first", []member{up, escape}},
+		{"the link it passes through comes last", []member{escape, up}},
+		{"through a link to a parent directory", []member{
+			{name: "a/b/up", typ: tar.TypeSymlink, link: "../..", mode: 0o777},
+			{name: "escape", typ: tar.TypeSymlink, link: "a/b/up/..", mode: 0o777},
+		}},
+		{"to a file outside", []member{
+			up,
+			{name: "escape", typ: tar.TypeSymlink, link: "up/../secret", mode: 0o777},
+		}},
+	}
+	for _, tt := range tests {
+		for _, format := range []string{"a.tar.gz", "a.zip"} {
+			t.Run(tt.name+" "+format, func(t *testing.T) {
+				t.Parallel()
+				requireSymlinks(t)
+				build := tarGz
+				if format == "a.zip" {
+					build = zipFile
+				}
+				err := Extract(build(t, tt.members...), t.TempDir(), format, 0)
+				if diag.Of(err) != diag.PathEscape {
+					t.Fatalf("Extract() = %v, want the link refused", err)
+				}
+			})
+		}
+	}
+}
+
+// A hard link that reaches its target through such a chain would give a file
+// outside the destination a second name inside it.
+func TestExtractRefusesAHardLinkThatLeavesThroughALink(t *testing.T) {
+	t.Parallel()
+	requireSymlinks(t)
+	root := t.TempDir()
+	dst := filepath.Join(root, "dst")
+	if err := os.Mkdir(dst, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, "secret"), []byte("secret\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	src := tarGz(t,
+		member{name: "up", typ: tar.TypeSymlink, link: "."},
+		member{name: "escape", typ: tar.TypeSymlink, link: "up/.."},
+		member{name: "taken", typ: tar.TypeLink, link: "escape/secret"},
+	)
+	if err := Extract(src, dst, "a.tar.gz", 0); err == nil {
+		t.Error("Extract() succeeded, want the hard link refused")
+	}
+	if _, err := os.Lstat(filepath.Join(dst, "taken")); err == nil {
+		t.Error("a file outside the destination was linked into it")
+	}
+}
+
+// Links that pass through other links and stay inside are ordinary, and so is
+// a loop: it leads nowhere, which is not outside.
+func TestExtractKeepsAChainOfLinksThatStaysInside(t *testing.T) {
+	t.Parallel()
+	requireSymlinks(t)
+	dst := t.TempDir()
+	src := tarGz(t,
+		member{name: "current", typ: tar.TypeSymlink, link: "versions/1"},
+		member{name: "tool", typ: tar.TypeSymlink, link: "current/../1/tool"},
+		member{name: "versions/1/tool", content: "tool\n", mode: 0o755},
+		member{name: "loop", typ: tar.TypeSymlink, link: "loop"},
+	)
+	if err := Extract(src, dst, "a.tar.gz", 0); err != nil {
+		t.Fatalf("Extract() = %v", err)
+	}
+	body, err := os.ReadFile(filepath.Join(dst, "tool"))
+	if err != nil || string(body) != "tool\n" {
+		t.Errorf("the link resolves to %q (%v)", body, err)
+	}
+}
+
+// requireSymlinks skips a test where the platform makes no symlinks for this
+// user: extraction copies the target there, so no chain of links can exist.
+func requireSymlinks(t *testing.T) {
+	t.Helper()
+	if err := os.Symlink("target", filepath.Join(t.TempDir(), "link")); err != nil {
+		t.Skipf("no symlinks here: %v", err)
+	}
+}
+
 // A hard link names its target by the member's archive name, so with
 // strip_components the link is refused when that name is not under the
 // components being dropped — and the message says that, rather than "links

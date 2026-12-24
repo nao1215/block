@@ -142,10 +142,11 @@ func extractTar(src, dst string, strip int, decompress func(io.Reader) (io.Reade
 	}
 	tr := tar.NewReader(r)
 	left := newBudget()
+	var links []link
 	for {
 		hdr, err := tr.Next()
 		if errors.Is(err, io.EOF) {
-			return nil
+			return checkLinks(dst, links)
 		}
 		if err != nil {
 			return diag.ArchiveUnreadable.Errorf("invalid tar archive: %w", err)
@@ -184,6 +185,7 @@ func extractTar(src, dst string, strip int, decompress func(io.Reader) (io.Reade
 			if err := symlink(dst, target, hdr.Linkname, hdr.Name); err != nil {
 				return err
 			}
+			links = append(links, link{target: target, linkname: hdr.Linkname, name: hdr.Name})
 		case tar.TypeLink:
 			// A hard link names another member by the name it has in the
 			// archive, so the components dropped from that name have to be
@@ -212,6 +214,7 @@ func extractZip(src, dst string, strip int) error {
 	}
 	defer zr.Close() //nolint:errcheck // read-only
 	left := newBudget()
+	var links []link
 	for _, zf := range zr.File {
 		name, ok := stripName(zf.Name, strip)
 		if !ok || isRoot(name) {
@@ -241,17 +244,18 @@ func extractZip(src, dst string, strip int) error {
 			// the limit is told apart from one exactly at it. Reading up to
 			// the limit and no further would cut the target short and create
 			// a link to wherever the cut happened to land.
-			link, err := io.ReadAll(io.LimitReader(rc, maxLinkBytes+1))
+			linkname, err := io.ReadAll(io.LimitReader(rc, maxLinkBytes+1))
 			_ = rc.Close()
 			if err != nil {
 				return diag.ArchiveUnreadable.Errorf("invalid zip archive: %w", err)
 			}
-			if len(link) > maxLinkBytes {
+			if len(linkname) > maxLinkBytes {
 				return diag.ArchiveTooLarge.Errorf("refusing to extract %q: its link target is longer than %d bytes", zf.Name, maxLinkBytes)
 			}
-			if err := symlink(dst, target, string(link), zf.Name); err != nil {
+			if err := symlink(dst, target, string(linkname), zf.Name); err != nil {
 				return err
 			}
+			links = append(links, link{target: target, linkname: string(linkname), name: zf.Name})
 		case mode.IsRegular():
 			rc, err := zf.Open()
 			if err != nil {
@@ -271,7 +275,73 @@ func extractZip(src, dst string, strip int) error {
 			return diag.UnsupportedEntry.Errorf("refusing to extract %q: unsupported entry type", zf.Name)
 		}
 	}
+	return checkLinks(dst, links)
+}
+
+// link is a symlink an archive member asked for, kept until every member has
+// been written.
+type link struct {
+	target   string // where it was created
+	linkname string // what it points at, as the archive spells it
+	name     string // the member, for the message
+}
+
+// checkLinks refuses an archive whose symlinks leave dst through one another.
+// Each target was held to dst as text when the link was made, but "up/.." is
+// dst as text and its parent once "up" is a link to ".". The links can come in
+// either order, so this is only known when all of them are there. Nothing is
+// written through a link meanwhile: safePath refuses a member behind one.
+func checkLinks(dst string, links []link) error {
+	for _, l := range links {
+		if leaves(dst, l.target) {
+			return diag.PathEscape.Errorf("refusing to extract %q: it links to %q, which is outside the destination", l.name, l.linkname)
+		}
+	}
 	return nil
+}
+
+// maxLinkHops is how many links leaves follows before it takes them for a
+// loop. No operating system block runs on follows more than this.
+const maxLinkHops = 255
+
+// leaves reports whether p, a path inside dst, leads out of dst once the
+// links on the way are followed as the operating system follows them. A path
+// that does not exist, or loops, leads nowhere and so does not leave.
+func leaves(dst, p string) bool {
+	rel, err := filepath.Rel(dst, p)
+	if err != nil {
+		return true
+	}
+	todo := strings.Split(filepath.ToSlash(rel), "/")
+	at := []string{dst}
+	for hops := 0; len(todo) > 0; {
+		part := todo[0]
+		todo = todo[1:]
+		switch part {
+		case "", ".":
+			continue
+		case "..":
+			if len(at) == 1 {
+				return true
+			}
+			at = at[:len(at)-1]
+			continue
+		}
+		next := filepath.Join(at[len(at)-1], part)
+		linkname, err := os.Readlink(next)
+		if err != nil {
+			at = append(at, next)
+			continue
+		}
+		if hops++; hops > maxLinkHops {
+			return false
+		}
+		if filepath.IsAbs(linkname) {
+			return true
+		}
+		todo = append(strings.Split(filepath.ToSlash(linkname), "/"), todo...)
+	}
+	return false
 }
 
 // symlink creates the link an archive member describes, once its target is
@@ -315,6 +385,9 @@ func hardlink(dst, target, linkname, name string) error {
 	resolved, err := linkTarget(dst, target, linkname, name)
 	if err != nil {
 		return err
+	}
+	if leaves(dst, resolved) {
+		return diag.PathEscape.Errorf("refusing to extract %q: it links to %q, which is outside the destination", name, linkname)
 	}
 	// A hard link is a second name for a member the archive already wrote.
 	// One pointing at something that is not there is a broken archive, not a
