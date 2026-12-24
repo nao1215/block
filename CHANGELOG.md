@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- An archive whose symlinks lead out of the install directory through one another is refused with the path-escape error, and so is a hard link that reaches a file that way. Each target was checked as text only, so a link to `up/..` passed even when `up` was itself a link.
 - `block lock` no longer fails on an `http` source whose newest tag has no files on the download server yet. It takes the newest of the last three tags that has files, so `bitcoin-core = "32"` locks 32.1 while 32.2 is tagged but not uploaded. A version written in full is still tried as written.
 - `agave` no longer claims macOS x86-64. Anza stopped publishing that prebuilt from v4.5.0, so on an Intel Mac block pointed at an archive that does not exist.
 
