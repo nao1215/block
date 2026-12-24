@@ -108,13 +108,13 @@ sha256sum --check --ignore-missing checksums.txt
 
 Releases from v0.7.3 on also attach the provenance as `multiple.intoto.jsonl`,
 which [slsa-verifier](https://github.com/slsa-framework/slsa-verifier) checks
-an archive against. Replace 0.8.0 with the version you downloaded:
+an archive against. Replace 0.8.1 with the version you downloaded:
 
 ```shell
-slsa-verifier verify-artifact block_0.8.0_linux_amd64.tar.gz \
+slsa-verifier verify-artifact block_0.8.1_linux_amd64.tar.gz \
   --provenance-path multiple.intoto.jsonl \
   --source-uri github.com/nao1215/block \
-  --source-tag v0.8.0
+  --source-tag v0.8.1
 ```
 
 ## Reading a refusal
