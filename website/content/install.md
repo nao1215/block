@@ -132,11 +132,11 @@ cosign verify-blob \
 sha256sum --check --ignore-missing checksums.txt
 ```
 
-Releases carry provenance from v0.7.3 on. Replace 0.8.0 below with the
+Releases carry provenance from v0.7.3 on. Replace 0.8.1 below with the
 version you downloaded.
 
 ```shell
-gh attestation verify block_0.8.0_linux_amd64.tar.gz --repo nao1215/block
+gh attestation verify block_0.8.1_linux_amd64.tar.gz --repo nao1215/block
 ```
 
 The same provenance is attached to the release as `multiple.intoto.jsonl`, and
@@ -144,10 +144,10 @@ The same provenance is attached to the release as `multiple.intoto.jsonl`, and
 archive against it:
 
 ```shell
-slsa-verifier verify-artifact block_0.8.0_linux_amd64.tar.gz \
+slsa-verifier verify-artifact block_0.8.1_linux_amd64.tar.gz \
   --provenance-path multiple.intoto.jsonl \
   --source-uri github.com/nao1215/block \
-  --source-tag v0.8.0
+  --source-tag v0.8.1
 ```
 
 ## Uninstall
