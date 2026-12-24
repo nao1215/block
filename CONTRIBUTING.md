@@ -163,3 +163,7 @@ release publishes but the cask is not updated.
 - Give block a GitHub Star
 - Share block with teams that run multi-chain repositories
 - Open issues with clear reproduction steps
+
+## AI assistants
+
+You may use an LLM to write a contribution. Do not add a `Co-authored-by:` trailer or a "Generated with" line for an AI tool. A pull request that has one is closed, because it shows this file was not read.
