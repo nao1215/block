@@ -668,6 +668,9 @@ func TestExtractKeepsAChainOfLinksThatStaysInside(t *testing.T) {
 	if err := Extract(src, dst, "a.tar.gz", 0); err != nil {
 		t.Fatalf("Extract() = %v", err)
 	}
+	if runtime.GOOS == "windows" {
+		return // Windows drops "current/.." before it follows current, so tool leads nowhere there.
+	}
 	body, err := os.ReadFile(filepath.Join(dst, "tool"))
 	if err != nil || string(body) != "tool\n" {
 		t.Errorf("the link resolves to %q (%v)", body, err)

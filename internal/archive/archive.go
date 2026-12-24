@@ -328,6 +328,9 @@ func leaves(dst, p string) bool {
 			continue
 		}
 		next := filepath.Join(at[len(at)-1], part)
+		if rel, err := filepath.Rel(dst, next); err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+			return true
+		}
 		linkname, err := os.Readlink(next)
 		if err != nil {
 			at = append(at, next)
