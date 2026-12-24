@@ -142,7 +142,7 @@ func extractTar(src, dst string, strip int, decompress func(io.Reader) (io.Reade
 	}
 	tr := tar.NewReader(r)
 	left := newBudget()
-	var links []link
+	var links []string // where each symlink was created
 	for {
 		hdr, err := tr.Next()
 		if errors.Is(err, io.EOF) {
@@ -185,7 +185,7 @@ func extractTar(src, dst string, strip int, decompress func(io.Reader) (io.Reade
 			if err := symlink(dst, target, hdr.Linkname, hdr.Name); err != nil {
 				return err
 			}
-			links = append(links, link{target: target, linkname: hdr.Linkname, name: hdr.Name})
+			links = append(links, target)
 		case tar.TypeLink:
 			// A hard link names another member by the name it has in the
 			// archive, so the components dropped from that name have to be
@@ -214,7 +214,7 @@ func extractZip(src, dst string, strip int) error {
 	}
 	defer zr.Close() //nolint:errcheck // read-only
 	left := newBudget()
-	var links []link
+	var links []string // where each symlink was created
 	for _, zf := range zr.File {
 		name, ok := stripName(zf.Name, strip)
 		if !ok || isRoot(name) {
@@ -255,7 +255,7 @@ func extractZip(src, dst string, strip int) error {
 			if err := symlink(dst, target, string(linkname), zf.Name); err != nil {
 				return err
 			}
-			links = append(links, link{target: target, linkname: string(linkname), name: zf.Name})
+			links = append(links, target)
 		case mode.IsRegular():
 			rc, err := zf.Open()
 			if err != nil {
@@ -280,22 +280,25 @@ func extractZip(src, dst string, strip int) error {
 
 // link is a symlink an archive member asked for, kept until every member has
 // been written.
-type link struct {
-	target   string // where it was created
-	linkname string // what it points at, as the archive spells it
-	name     string // the member, for the message
-}
-
 // checkLinks refuses an archive whose symlinks leave dst through one another.
 // Each target was held to dst as text when the link was made, but "up/.." is
 // dst as text and its parent once "up" is a link to ".". The links can come in
 // either order, so this is only known when all of them are there. Nothing is
 // written through a link meanwhile: safePath refuses a member behind one.
-func checkLinks(dst string, links []link) error {
-	for _, l := range links {
-		if leaves(dst, l.target) {
-			return diag.PathEscape.Errorf("refusing to extract %q: it links to %q, which is outside the destination", l.name, l.linkname)
+func checkLinks(dst string, links []string) error {
+	for _, target := range links {
+		if !leaves(dst, target) {
+			continue
 		}
+		name, err := filepath.Rel(dst, target)
+		if err != nil {
+			name = target
+		}
+		linkname, err := os.Readlink(target)
+		if err != nil {
+			return diag.PathEscape.Errorf("refusing to extract %q: it links outside the destination", filepath.ToSlash(name))
+		}
+		return diag.PathEscape.Errorf("refusing to extract %q: it links to %q, which is outside the destination", filepath.ToSlash(name), linkname)
 	}
 	return nil
 }
